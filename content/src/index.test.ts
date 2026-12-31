@@ -91,3 +91,9 @@ test('fill replaces placeholders and rejects missing values', () => {
   expect(() => fill('{{missing}}', {})).toThrow('{{missing}}');
   expect(() => fill('{{constructor}}', {})).toThrow('{{constructor}}');
 });
+
+test('a closed event has its own text', () => {
+  expect(labels.event.closed).toBeTruthy();
+  expect(pages.event.states.closed).toBeTruthy();
+  expect(pages.join.kickoffClosed).toBeTruthy();
+});
