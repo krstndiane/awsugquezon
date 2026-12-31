@@ -482,6 +482,13 @@ export async function start(words, onLost) {
         Math.PI;
     cam.aspect = as;
     cam.fov = Math.min(f, 104);
+    // On a phone the words need the lower half, so lift the picture above them.
+    const lift =
+      portrait() *
+      innerHeight *
+      (0.1 * (1 - ss(5, 11, u)) + 0.2 * ss(55, 59, u) * (1 - ss(65, 68, u)));
+    if (lift > 0.5) cam.setViewOffset(innerWidth, innerHeight, 0, lift, innerWidth, innerHeight);
+    else cam.clearViewOffset();
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }

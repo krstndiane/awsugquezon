@@ -171,16 +171,7 @@ html:not(.grove) :is(#scene, #veil, #alt, #load) {
 }
 html:not(.grove) #stage {
   color: var(--cream);
-  background:
-    linear-gradient(
-        rgb(12 18 30 / 45%),
-        transparent 12vh,
-        transparent 45vh,
-        rgb(12 18 20 / 82%) 100svh
-      )
-      top / 100% 100svh no-repeat,
-    url('/grove.webp') top / 100% 100svh no-repeat,
-    var(--navy);
+  background: var(--navy);
 }
 html:not(.grove) #stage section {
   padding: clamp(4rem, 11vw, 9rem) var(--pad);
@@ -192,7 +183,17 @@ html:not(.grove) #stage #hero {
   align-items: flex-end;
   gap: 1.5rem 3rem;
   min-height: 100svh;
+  align-content: flex-end;
   padding-block: 40vh clamp(26px, 4.6vw, 84px);
+  background:
+    linear-gradient(
+      rgb(12 18 30 / 45%),
+      transparent 12vh,
+      transparent 50%,
+      rgb(20 28 42 / 66%) 74%,
+      var(--navy)
+    ),
+    url('/grove.webp') center / cover;
 }
 html:not(.grove) #hero > div {
   max-width: 27em;
@@ -451,7 +452,7 @@ html:not(.grove) #seed {
   animation: none;
 }
 @media (max-width: 820px) {
-  .grove #grove-nav nav a:not([href='#grow']) {
+  #grove-nav nav a:not([href='#grow']) {
     display: none;
   }
   .grove #stage #hero {
@@ -485,5 +486,11 @@ html:not(.grove) #seed {
   }
   .grove #load {
     display: none;
+  }
+  html:not(.grove) #stage #hero {
+    padding-top: 62svh;
+    background:
+      linear-gradient(rgb(12 18 30 / 45%), transparent 12%, transparent 52%, var(--navy) 74%),
+      url('/grove.webp') top / auto 75% no-repeat;
   }
 }
