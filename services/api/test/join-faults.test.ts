@@ -55,21 +55,31 @@ beforeEach(async () => {
 // A test that fails halfway must not leave its fault to the next one.
 afterEach(() => vi.restoreAllMocks());
 
-/** Signs up 40 addresses of each kind, all mixed together. */
-async function signUpEveryKind() {
-  const times = { new: [] as number[], pending: [] as number[], confirmed: [] as number[] };
+/** Signs up 40 addresses of each kind, all mixed together, and does that once in every round. */
+async function signUpEveryKind(roundCount = 3) {
+  const rounds = [];
   const answers = new Set<string>();
-  await Promise.all(
-    Array.from({ length: perKind }, (_, i) => i).flatMap((i) =>
-      kinds.map(async (kind) => {
-        const started = performance.now();
-        const { status, text } = await api.join({ email: emailOf(kind, i) });
-        times[kind].push(performance.now() - started);
-        answers.add(`${status} ${text}`);
-      }),
-    ),
-  );
-  return { times, answers: [...answers] };
+  for (let round = 0; round < roundCount; round++) {
+    const times = { new: [] as number[], pending: [] as number[], confirmed: [] as number[] };
+    await Promise.all(
+      Array.from({ length: perKind }, (_, i) => i).flatMap((i) =>
+        kinds.map(async (kind) => {
+          // An address is only new once.
+          const email = emailOf(kind === 'new' ? `new${round}-` : kind, i);
+          const started = performance.now();
+          const { status, text } = await api.join({ email });
+          times[kind].push(performance.now() - started);
+          answers.add(`${status} ${text}`);
+        }),
+      ),
+    );
+    rounds.push(times);
+  }
+  return {
+    rounds,
+    all: rounds.flatMap((times) => Object.values(times).flat()),
+    answers: [...answers],
+  };
 }
 
 const isWrite = (input: Record<string, unknown>) => 'TransactItems' in input;
@@ -85,11 +95,11 @@ test('throttled writes give every kind of address the same error', async () => {
   const restore = api.intercept(({ input }, run) =>
     isWrite(input) ? Promise.reject(throttled()) : run(),
   );
-  const { times, answers } = await signUpEveryKind();
+  const { rounds, answers } = await signUpEveryKind();
   restore();
   expect(answers).toHaveLength(1);
   expect(answers[0]).toMatch(/^503 /);
-  expectSameTimes(times);
+  expectSameTimes(rounds);
   expect(await api.items()).toEqual(before);
   expect(sent).toEqual([]);
 });
@@ -106,11 +116,11 @@ test('writes that always lose a race give every kind of address the same error',
         )
       : run(),
   );
-  const { times, answers } = await signUpEveryKind();
+  const { rounds, answers } = await signUpEveryKind();
   restore();
   expect(answers).toHaveLength(1);
   expect(answers[0]).toMatch(/^503 /);
-  expectSameTimes(times);
+  expectSameTimes(rounds);
   expect(sent).toEqual([]);
 });
 
@@ -119,53 +129,54 @@ test('writes slower than the minimum are equally slow for every kind of address'
     if (isWrite(input)) await new Promise((resolve) => setTimeout(resolve, 2200));
     return run();
   });
-  const { times, answers } = await signUpEveryKind();
+  const { rounds, all, answers } = await signUpEveryKind();
   restore();
   expect(answers).toHaveLength(1);
   expect(answers[0]).toMatch(/^202 /);
-  expect(Math.min(...times.confirmed)).toBeGreaterThan(2190);
-  expectSameTimes(times);
-  expect(new Set(sent).size).toBe(3 * perKind);
+  expect(Math.min(...all)).toBeGreaterThan(2190);
+  expectSameTimes(rounds);
+  // Three rounds of new addresses, and the same pending and confirmed ones each time.
+  expect(new Set(sent).size).toBe(5 * perKind);
 });
 
 test('a read error gives every kind of address the same error', async () => {
   const restore = api.intercept(({ input }, run) =>
     isWrite(input) ? run() : Promise.reject(new Error('broken')),
   );
-  const { times, answers } = await signUpEveryKind();
+  const { rounds, answers } = await signUpEveryKind();
   restore();
   expect(answers).toHaveLength(1);
   expect(answers[0]).toMatch(/^500 /);
-  expectSameTimes(times);
+  expectSameTimes(rounds);
 });
 
 test('a failing mailer gives every kind of address the same answer', async () => {
   mailer = 'fails';
-  const { times, answers } = await signUpEveryKind();
+  const { rounds, answers } = await signUpEveryKind();
   expect(answers).toHaveLength(1);
   expect(answers[0]).toMatch(/^202 /);
-  expectSameTimes(times);
+  expectSameTimes(rounds);
 });
 
 test('one budget covers the whole sign-up, with the email', async () => {
   mailer = 'hangs';
-  const { times, answers } = await signUpEveryKind();
+  const { rounds, all, answers } = await signUpEveryKind(1);
   expect(answers).toHaveLength(1);
   expect(answers[0]).toMatch(/^503 /);
-  expect(Math.max(...Object.values(times).flat())).toBeLessThan(10_000);
-  expectSameTimes(times);
+  expect(Math.max(...all)).toBeLessThan(10_000);
+  expectSameTimes(rounds);
 });
 
 test('a write that hangs also ends with the budget', async () => {
   const restore = api.intercept(({ input }, run) =>
     isWrite(input) ? new Promise(() => undefined) : run(),
   );
-  const { times, answers } = await signUpEveryKind();
+  const { rounds, all, answers } = await signUpEveryKind(1);
   restore();
   expect(answers).toHaveLength(1);
   expect(answers[0]).toMatch(/^503 /);
-  expect(Math.max(...Object.values(times).flat())).toBeLessThan(10_000);
-  expectSameTimes(times);
+  expect(Math.max(...all)).toBeLessThan(10_000);
+  expectSameTimes(rounds);
 });
 
 test('every kind of address needs the same number of reads and writes', async () => {
