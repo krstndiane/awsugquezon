@@ -30,6 +30,8 @@ Run these from the repository root.
 | `pnpm test`         | Vitest, files named `*.test.ts`                           |
 | `pnpm test:e2e`     | Playwright, files named `*.spec.ts`, on a fresh web build |
 
+The web scripts turn off Astro telemetry and its automatic background mode, which would otherwise leave servers running when an AI agent starts them.
+
 Browser tests use port 4399. Set `E2E_PORT` to run them in two worktrees at once.
 
 ## Folders
