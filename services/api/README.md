@@ -10,14 +10,15 @@ pnpm --filter @cloud-quezon/api run dev
 
 This needs Java 17 or newer and nothing from AWS. The first run downloads DynamoDB Local (43 MB) from its official address into `.local/` and checks it against the checksum AWS publishes. The API then answers on port 8787 with the kickoff event and 120 places. Data is kept in memory. Starting and `POST /__local/reset` both empty the table and delete the saved emails.
 
-| Variable         | Default                      |
-| ---------------- | ---------------------------- |
-| `API_PORT`       | `8787`                       |
-| `DYNAMODB_PORT`  | `8000`                       |
-| `LOCAL_MAIL_DIR` | `.local/mail`, from the root |
-| `SITE_ORIGIN`    | `http://127.0.0.1:4399`      |
-| `TABLE_NAME`     | `cloud-quezon-local`         |
-| `CONTACT_EMAIL`  | `TBA`                        |
+| Variable          | Default                           |
+| ----------------- | --------------------------------- |
+| `API_PORT`        | `8787`                            |
+| `DYNAMODB_PORT`   | `8000`                            |
+| `LOCAL_MAIL_DIR`  | `.local/mail`, from the root      |
+| `SITE_ORIGIN`     | `http://127.0.0.1:4399`           |
+| `TABLE_NAME`      | `cloud-quezon-local`              |
+| `CONTACT_EMAIL`   | `TBA`                             |
+| `JOIN_MINIMUM_MS` | `1500`, the same as in production |
 
 The server ignores the AWS settings and credentials on your computer. Setting the clock moves the time and lets it run on from there. If a port is busy, the command stops with a message instead of using somebody else's table.
 
@@ -41,30 +42,45 @@ The server ignores the AWS settings and credentials on your computer. Setting th
 
 | Function       | DynamoDB actions on the table                             | On `GSI1` | SES         |
 | -------------- | --------------------------------------------------------- | --------- | ----------- |
-| `join`         | `GetItem`, `PutItem`, `DeleteItem`, `ConditionCheckItem`  | none      | `SendEmail` |
+| `join`         | `GetItem`, `PutItem`, `DeleteItem`                        | none      | `SendEmail` |
 | `confirm`      | `GetItem`, `PutItem`, `UpdateItem`                        | none      | `SendEmail` |
 | `events`       | none                                                      | `Query`   | none        |
 | `seat`         | `GetItem`, `Query`, `PutItem`, `UpdateItem`               | none      | `SendEmail` |
 | `admin-read`   | `GetItem`, `BatchGetItem`                                 | `Query`   | none        |
 | `admin-export` | `PutItem`, only keys starting with `AUDIT#`               | `Query`   | none        |
 | `admin-delete` | `GetItem`, `Query`, `PutItem`, `UpdateItem`, `DeleteItem` | none      | `SendEmail` |
-| `cleanup`      | `GetItem`, `PutItem`, `DeleteItem`                        | `Query`   | none        |
+| `cleanup`      | `GetItem`, `Query`, `PutItem`, `UpdateItem`, `DeleteItem` | `Query`   | `SendEmail` |
 
 `SendEmail` needs the sender identity and the configuration set as resources.
 
-| Setting                                                              | Functions                                 |
-| -------------------------------------------------------------------- | ----------------------------------------- |
-| `TABLE_NAME`                                                         | all                                       |
-| `ORIGIN_VERIFY_SECRET`                                               | all except `cleanup`                      |
-| `SITE_ORIGIN`, `MAIL_FROM`, `CONTACT_EMAIL`, `SES_CONFIGURATION_SET` | `join`, `confirm`, `seat`, `admin-delete` |
+| Setting                                                              | Functions                                            |
+| -------------------------------------------------------------------- | ---------------------------------------------------- |
+| `TABLE_NAME`                                                         | all                                                  |
+| `ORIGIN_VERIFY_SECRET`                                               | all except `cleanup`                                 |
+| `SITE_ORIGIN`, `MAIL_FROM`, `CONTACT_EMAIL`, `SES_CONFIGURATION_SET` | `join`, `confirm`, `seat`, `admin-delete`, `cleanup` |
 
 A function with a missing setting does not start. Lambda sets `AWS_REGION` itself.
 
-Give `join`, `confirm`, `seat` and `admin-delete` a 29-second timeout, because they retry for up to 20 seconds when many people compete for the same seats. A timeout for `cleanup` of a few minutes is plenty.
+No function needs `ConditionCheckItem` or `Scan`.
 
-Logs contain codes only. Alarm on the words `EMAIL_SEND_FAILED`, `INTERNAL_ERROR` and `SERVICE_UNAVAILABLE`. Match them as plain words: in the text log format, Lambda puts other text before the JSON.
+Timeouts: 29 seconds for the functions that send email, because a request may retry for 20 seconds and then send email, and 5 minutes for `cleanup`, which stops starting work after 4. A sign-up always takes at least 1.5 seconds, so allow about 1.5 concurrent `join` runs for each sign-up per second.
 
-## Event record
+Logs contain fixed codes only. Match them as plain words: in the text log format, Lambda puts other text before the JSON.
+
+| Code                     | Meaning                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| `EMAIL_SEND_FAILED`      | An email could not be sent. `AttemptsUsedUp` means a ticket email was given up after 4 tries |
+| `INTERNAL_ERROR`         | A request failed with 500                                                                    |
+| `SERVICE_UNAVAILABLE`    | A request failed with 503, because DynamoDB was busy or too many people competed             |
+| `PROMOTION_INCOMPLETE`   | A free place was not given out yet. `cleanup` does it                                        |
+| `EMAIL_STILL_MARKED_DUE` | An email was sent, but this was not saved, so the person may get it twice                    |
+| `CLEANUP_PART_FAILED`    | Part of a cleanup failed. The run ends as an error, and the next run tries again             |
+
+## Scripts for organizers
+
+Each script needs `--table NAME` and either `--region ap-southeast-1` or `--endpoint http://127.0.0.1:8000`. `--region` uses the AWS sign-in of the person who runs it. `--endpoint` is for DynamoDB Local and uses made-up credentials.
+
+### Create the event: `seed:event`
 
 Create it once per environment. An existing event is never changed.
 
@@ -72,14 +88,31 @@ Create it once per environment. An existing event is never changed.
 pnpm --filter @cloud-quezon/api run seed:event --table NAME --title "AWS User Group Quezon Kickoff" --date 2027-01-22 --limit 120 --region ap-southeast-1
 ```
 
-`--region` uses the AWS sign-in of the person who runs it. For DynamoDB Local, use `--endpoint http://127.0.0.1:8000` instead. Optional: `--start-time 13:00`, `--venue TEXT`, `--status CLOSED`. Keep the default id `kickoff-2027`, because the kickoff option on the form registers people for that id.
+Optional: `--start-time 13:00`, `--venue TEXT`, `--status CLOSED`. Keep the default id `kickoff-2027`, because the kickoff option on the form registers people for that id.
 
-The limit, status, start time and venue can be edited on the record later. Raising the limit does not move people off the waiting list at once: new requests keep joining the end of the list, and the next cancellation or deletion fills every free place.
+### Change the event: `update:event`
+
+```bash
+pnpm --filter @cloud-quezon/api run update:event --table NAME --start-time 13:00 --venue "Sample Hall" --region ap-southeast-1
+```
+
+It changes the start time, venue, status or limit, and shows the old and new values. Add `--yes` to save them. `TBA` empties the start time or venue. It refuses a limit below the places already taken and never touches the counters. After a higher limit, `cleanup` gives the new places to people waiting within about 10 minutes.
+
+### Check the data: `check:table`
+
+```bash
+pnpm --filter @cloud-quezon/api run check:table --table NAME --region ap-southeast-1
+```
+
+It only reads, and lists records that do not fit together: wrong counters, more seats than the limit, missing or orphaned email locks, registrations or tokens without a member, and people waiting while places are free. It prints ids, never names or emails, and exits with 1 when it finds a problem. This script is the only code that uses `Scan`. The person running it needs that permission. Free places with people waiting are normal for up to 10 minutes after a failure or a higher limit.
 
 ## Choices worth knowing
 
 - `waitingCount` on the event changes in the same transactions as the waiting list. While it is above zero, new requests queue, so nobody can take a free place ahead of the people waiting.
-- A cancellation or deletion first frees the place, then a second transaction gives every free place to the people who waited longest. When many people cancel together, one request promotes them all. If a function stops between the two steps, repeating the request, or the next cancellation or deletion, finishes the job.
+- A cancellation or deletion first frees the place. A second transaction then gives every free place to the people who waited longest. One request at a time does this (`promotingUntil` on the event), so many cancellations together do not compete. `cleanup` finishes what a stopped function left.
+- A registration keeps `emailDue` from the moment its ticket email is needed until it is sent. After 2 minutes `cleanup` sends it with a new token, because the first token is never stored. In rare cases a person gets a ticket email twice.
+- A sign-up answers after 1.5 seconds at the earliest, whether or not the email is known. If it only loses to another sign-up for the same email, it gives the normal answer, and the winner's email is the one that arrives.
+- The index has one partition for all members and one for each event, both by time. A status is never part of a key, so nobody appears twice or disappears while a list is being read.
 - The next person to promote is read from the table, not from `GSI1`, because an index can be a moment behind. The organizer's lists use `GSI1`.
 - A name in an email greeting loses line breaks, `/`, `:` and `@`, and gets a space after each full stop. Otherwise anyone could send links to strangers through the sign-up form.
 - Cleanup keeps the expired confirmation token, which holds no personal data, until DynamoDB removes it. The person then sees "expired" instead of "doesn't work".
