@@ -1,0 +1,8 @@
+{
+  "subject": "Your seat is reserved: {{eventName}}",
+  "text": "Hello {{fullName}},\n\nYour seat is reserved. We look forward to seeing you.\n\n{{eventName}}\nDate: {{eventDate}}\nTime: {{eventTime}}\nVenue: {{venue}}\n\nView your seat or cancel it:\n{{seatUrl}}\n\nPlease cancel if you can't come, so someone else can attend.\n\n--\nAWS User Group Quezon is a volunteer community. AWS is a trademark of Amazon.com, Inc. or its affiliates.\nQuestions: {{contactEmail}}\nPrivacy notice: {{privacyUrl}}",
+  "action": {
+    "label": "View my seat",
+    "url": "{{seatUrl}}"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "title": "Kickoff | AWS User Group Quezon",
+    "description": "The first AWS User Group Quezon event, on January 22, 2027."
+  },
+  "heading": "AWS User Group Quezon Kickoff",
+  "summary": "Our first event. Learn what the AWS User Group is and how membership can support your cloud career.",
+  "details": {
+    "heading": "Details",
+    "date": "Friday, January 22, 2027",
+    "time": "{{kickoffTime}}",
+    "venue": "{{venue}}",
+    "audience": "Professionals and students are welcome. We are planning for 75 to 100 people.",
+    "fee": "Entrance fee: TBA"
+  },
+  "program": {
+    "heading": "Program",
+    "items": ["What the AWS User Group is", "How membership can support your cloud career"],
+    "note": "Full schedule and speakers: TBA."
+  },
+  "register": {
+    "heading": "Get a seat",
+    "text": "Join the community and choose a kickoff seat on the form. Your seat is requested when you confirm your email.",
+    "button": "Join and request a seat",
+    "waitingButton": "Join the waiting list"
+  },
+  "states": {
+    "loading": "Loading event…",
+    "full": "All seats are taken. You can still join and go on the waiting list.",
+    "notFound": "We couldn't find that event.",
+    "error": "We can't load this event right now."
+  }
+}

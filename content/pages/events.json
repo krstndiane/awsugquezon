@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "Events | AWS User Group Quezon",
+    "description": "Upcoming events from AWS User Group Quezon."
+  },
+  "heading": "Events",
+  "intro": "We plan to hold 1 to 2 events a month.",
+  "loading": "Loading events…",
+  "empty": "No events are listed yet. Please check back soon.",
+  "error": "We can't load events right now.",
+  "detailsLink": "See event details"
+}

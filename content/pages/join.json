@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "title": "Join | AWS User Group Quezon",
+    "description": "Become a member of AWS User Group Quezon and request a kickoff seat."
+  },
+  "heading": "Join us",
+  "intro": "Professionals and students are welcome. You can also ask for a kickoff seat on this form.",
+  "kickoffHeading": "Kickoff",
+  "kickoffFull": "Kickoff seats are full. If you choose yes, you join the waiting list.",
+  "privacySummary": "We use your details to manage your membership and events. They are stored with Amazon Web Services in Singapore.",
+  "success": {
+    "heading": "Check your email",
+    "text": "We sent an email to the address you entered. Open it and follow the steps there.",
+    "hint": "It can take a few minutes to arrive. Check your spam folder too."
+  },
+  "error": "We couldn't send your form. Your answers are still here, so you can try again."
+}

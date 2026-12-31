@@ -1,0 +1,130 @@
+{
+  "requiredHint": "All fields are required unless marked optional.",
+  "optional": "Optional",
+  "selectPlaceholder": "Choose one",
+  "yes": "Yes",
+  "no": "No",
+  "submit": "Join the community",
+  "submitting": "Sending…",
+  "fields": {
+    "fullName": {
+      "label": "Full name",
+      "help": "2 to 100 characters.",
+      "errors": {
+        "required": "Enter your full name.",
+        "tooShort": "Your name needs at least 2 characters.",
+        "tooLong": "Use 100 characters or fewer."
+      }
+    },
+    "email": {
+      "label": "Email address",
+      "help": "We will send a link here to confirm it is yours.",
+      "errors": {
+        "required": "Enter your email address.",
+        "invalid": "Enter an email address like name@example.com."
+      }
+    },
+    "occupation": {
+      "label": "What best describes you?",
+      "errors": { "required": "Choose what best describes you." },
+      "options": {
+        "professional": "Working professional",
+        "student": "Student",
+        "educator": "Teacher or educator",
+        "other": "Something else"
+      }
+    },
+    "organization": {
+      "label": "Employer or school",
+      "help": "Up to 120 characters. If you have neither, write \"None\".",
+      "errors": {
+        "required": "Enter your employer or school, or write \"None\".",
+        "tooLong": "Use 120 characters or fewer."
+      }
+    },
+    "municipality": {
+      "label": "City or municipality",
+      "help": "Where you live. Choose \"Outside Quezon Province\" if you live elsewhere.",
+      "errors": { "required": "Choose your city or municipality." },
+      "options": {
+        "agdangan": "Agdangan",
+        "alabat": "Alabat",
+        "atimonan": "Atimonan",
+        "buenavista": "Buenavista",
+        "burdeos": "Burdeos",
+        "calauag": "Calauag",
+        "candelaria": "Candelaria",
+        "catanauan": "Catanauan",
+        "dolores": "Dolores",
+        "general_luna": "General Luna",
+        "general_nakar": "General Nakar",
+        "guinayangan": "Guinayangan",
+        "gumaca": "Gumaca",
+        "infanta": "Infanta",
+        "jomalig": "Jomalig",
+        "lopez": "Lopez",
+        "lucban": "Lucban",
+        "lucena_city": "Lucena City",
+        "macalelon": "Macalelon",
+        "mauban": "Mauban",
+        "mulanay": "Mulanay",
+        "padre_burgos": "Padre Burgos",
+        "pagbilao": "Pagbilao",
+        "panukulan": "Panukulan",
+        "patnanungan": "Patnanungan",
+        "perez": "Perez",
+        "pitogo": "Pitogo",
+        "plaridel": "Plaridel",
+        "polillo": "Polillo",
+        "quezon": "Quezon (municipality)",
+        "real": "Real",
+        "sampaloc": "Sampaloc",
+        "san_andres": "San Andres",
+        "san_antonio": "San Antonio",
+        "san_francisco": "San Francisco",
+        "san_narciso": "San Narciso",
+        "sariaya": "Sariaya",
+        "tagkawayan": "Tagkawayan",
+        "tayabas_city": "Tayabas City",
+        "tiaong": "Tiaong",
+        "unisan": "Unisan",
+        "outside_quezon": "Outside Quezon Province"
+      }
+    },
+    "awsExperience": {
+      "label": "Your experience with AWS",
+      "help": "Every level is welcome.",
+      "errors": { "required": "Choose your experience level." },
+      "options": {
+        "none": "None yet",
+        "beginner": "Beginner: I am learning",
+        "working": "I use AWS at work or in projects",
+        "certified": "I hold an AWS certification"
+      }
+    },
+    "topicInterest": {
+      "label": "Topics you want to learn about",
+      "help": "Up to 200 characters.",
+      "errors": { "tooLong": "Use 200 characters or fewer." }
+    },
+    "isUnder18": {
+      "label": "Are you under 18?",
+      "help": "If yes, ask a parent or guardian to read the privacy notice with you and agree before you sign up.",
+      "errors": { "required": "Choose yes or no." }
+    },
+    "attendKickoff": {
+      "label": "Do you want a seat at the kickoff on January 22, 2027?",
+      "help": "Your seat is requested when you confirm your email. If seats are full, you join the waiting list.",
+      "errors": { "required": "Choose yes or no." }
+    },
+    "privacyConsent": {
+      "label": "I have read the privacy notice and I agree that AWS User Group Quezon may collect and use my details as it describes.",
+      "linkLabel": "Read the privacy notice",
+      "errors": { "required": "You need to agree to the privacy notice to join." }
+    },
+    "emailUpdates": {
+      "label": "Send me email updates about events and community news."
+    }
+  },
+  "spamTrap": { "label": "Leave this field empty" }
+}

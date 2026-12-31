@@ -1,0 +1,43 @@
+{
+  "siteName": "AWS User Group Quezon",
+  "tagline": "A volunteer cloud community in Quezon Province",
+  "tba": "TBA",
+  "skipToContent": "Skip to main content",
+  "nav": {
+    "menu": "Menu",
+    "close": "Close menu",
+    "home": "Home",
+    "about": "About",
+    "events": "Events",
+    "join": "Join",
+    "contact": "Contact",
+    "privacy": "Privacy"
+  },
+  "footer": {
+    "notice": "AWS User Group Quezon is a volunteer community. AWS is a trademark of Amazon.com, Inc. or its affiliates.",
+    "privacyLink": "Privacy notice",
+    "contactLink": "Contact us"
+  },
+  "actions": {
+    "join": "Join",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "back": "Go back",
+    "home": "Go to the home page",
+    "viewEvent": "See event details"
+  },
+  "states": {
+    "loading": "Loading…",
+    "sending": "Sending…"
+  },
+  "event": {
+    "date": "Date",
+    "time": "Time",
+    "venue": "Venue",
+    "placesLeft": "Places left: {{placesLeft}}",
+    "onePlaceLeft": "1 place left",
+    "full": "All seats are taken. New requests go to the waiting list.",
+    "placesLoading": "Checking places left…",
+    "placesUnavailable": "We can't show places left right now."
+  }
+}

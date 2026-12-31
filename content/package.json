@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./pages": "./src/pages.ts",
+    "./emails": "./src/emails.ts",
+    "./privacy.md": "./pages/privacy.md"
   },
   "scripts": {
     "typecheck": "tsc",

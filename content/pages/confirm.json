@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "title": "Confirm your email | AWS User Group Quezon",
+    "description": "Confirm your membership."
+  },
+  "ready": {
+    "heading": "Confirm your email",
+    "text": "Press the button to finish joining. If you asked for a kickoff seat, we will request it now.",
+    "button": "Confirm my email"
+  },
+  "loading": "Confirming…",
+  "confirmed": {
+    "heading": "You're a member",
+    "text": "Your email is confirmed. Welcome to AWS User Group Quezon."
+  },
+  "seatReserved": {
+    "heading": "You're a member and your seat is reserved",
+    "text": "Check your email for your kickoff seat details."
+  },
+  "waiting": {
+    "heading": "You're a member and on the waiting list",
+    "text": "All kickoff seats are taken. If one opens for you, we will email you."
+  },
+  "alreadyConfirmed": {
+    "heading": "Already confirmed",
+    "text": "This email is already confirmed. You don't need to do anything else."
+  },
+  "expired": {
+    "heading": "This link has expired",
+    "text": "Confirmation links work for 7 days. Please fill in the form again.",
+    "button": "Go to the form"
+  },
+  "invalid": {
+    "heading": "This link doesn't work",
+    "text": "Open the link from your latest email, and check that it was copied in full."
+  },
+  "error": {
+    "heading": "We couldn't confirm your email",
+    "text": "Please try again in a few minutes."
+  }
+}

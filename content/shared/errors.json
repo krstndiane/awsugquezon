@@ -1,0 +1,13 @@
+{
+  "validation": "Please check the marked fields and try again.",
+  "summaryTitle": "Some details need your attention",
+  "network": "We couldn't connect. Check your internet connection and try again.",
+  "server": "Something went wrong on our side. Please try again in a few minutes.",
+  "rateLimited": "Too many tries in a short time. Please wait a few minutes and try again.",
+  "notFound": "We couldn't find that page.",
+  "unauthorized": "Please sign in to continue.",
+  "forbidden": "Your account is not allowed to do this.",
+  "linkExpired": "This link has expired.",
+  "linkInvalid": "This link doesn't work. Open the link from your latest email, and check that it was copied in full.",
+  "javascriptRequired": "This page needs JavaScript. Please turn it on and reload the page."
+}

@@ -1,0 +1,8 @@
+{
+  "subject": "You're on the waiting list: {{eventName}}",
+  "text": "Hello {{fullName}},\n\nAll seats are taken, so you are on the waiting list. You do not have a seat yet. If one opens for you, we will email you.\n\n{{eventName}}\nDate: {{eventDate}}\nTime: {{eventTime}}\nVenue: {{venue}}\n\nView your status or leave the list:\n{{seatUrl}}\n\n--\nAWS User Group Quezon is a volunteer community. AWS is a trademark of Amazon.com, Inc. or its affiliates.\nQuestions: {{contactEmail}}\nPrivacy notice: {{privacyUrl}}",
+  "action": {
+    "label": "View my status",
+    "url": "{{seatUrl}}"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "AWS User Group Quezon",
+    "description": "A volunteer community in Quezon Province for professionals and students learning cloud computing with AWS."
+  },
+  "heading": "AWS User Group Quezon",
+  "purpose": "A volunteer community where professionals and students in Quezon Province learn about AWS together.",
+  "nextEvent": {
+    "heading": "Next event",
+    "name": "Kickoff",
+    "date": "Friday, January 22, 2027",
+    "empty": "The next event is TBA.",
+    "error": "We can't load the next event right now."
+  },
+  "joinButton": "Join"
+}

@@ -1,0 +1,81 @@
+{
+  "meta": {
+    "title": "Organizer page | AWS User Group Quezon",
+    "description": "For organizers only."
+  },
+  "heading": "Organizer page",
+  "signedOut": {
+    "text": "Sign in with your organizer account. You need your authenticator app.",
+    "button": "Sign in"
+  },
+  "signingIn": "Signing you in…",
+  "signInError": "We couldn't sign you in. Please try again.",
+  "sessionExpired": "Your session has ended. Please sign in again.",
+  "forbidden": "Your account is not allowed to see this page. Ask the group lead for access.",
+  "signOut": "Sign out",
+  "members": {
+    "heading": "Members",
+    "loading": "Loading members…",
+    "empty": "No members yet.",
+    "noResults": "No members match these filters.",
+    "error": "We couldn't load the member list.",
+    "columns": {
+      "fullName": "Name",
+      "email": "Email",
+      "occupation": "Occupation",
+      "organization": "Employer or school",
+      "municipality": "City or municipality",
+      "awsExperience": "AWS experience",
+      "topicInterest": "Topics",
+      "isUnder18": "Under 18",
+      "attendKickoff": "Wants kickoff",
+      "emailUpdates": "Email updates",
+      "status": "Status",
+      "createdAt": "Signed up",
+      "actions": "Actions"
+    },
+    "statuses": { "PENDING": "Not confirmed", "CONFIRMED": "Confirmed" }
+  },
+  "filters": {
+    "heading": "Filters",
+    "all": "All",
+    "status": "Status",
+    "from": "Signed up from",
+    "to": "Signed up to",
+    "apply": "Apply filters",
+    "clear": "Clear filters"
+  },
+  "paging": { "next": "Next page", "previous": "Previous page" },
+  "export": {
+    "button": "Download CSV",
+    "loading": "Preparing your file…",
+    "note": "This file contains personal information. Keep it private and delete it when you are done. We record each download.",
+    "error": "We couldn't prepare the file. Please try again."
+  },
+  "delete": {
+    "button": "Delete",
+    "heading": "Delete this member?",
+    "text": "This deletes {{fullName}} and frees any seat they hold. You can't undo this. We record each deletion.",
+    "confirmButton": "Delete member",
+    "loading": "Deleting…",
+    "success": "Member deleted.",
+    "error": "We couldn't delete this member. Please try again."
+  },
+  "seats": {
+    "heading": "Kickoff seat list",
+    "loading": "Loading seats…",
+    "reserved": "Reserved",
+    "waiting": "Waiting list",
+    "emptyReserved": "No seats are reserved yet.",
+    "emptyWaiting": "No one is waiting.",
+    "count": "{{placesTaken}} of {{limit}} seats taken",
+    "full": "All seats are taken.",
+    "error": "We couldn't load the seat list.",
+    "statuses": {
+      "RESERVED": "Reserved",
+      "WAITING": "Waiting",
+      "CANCELLED": "Cancelled",
+      "ATTENDED": "Attended"
+    }
+  }
+}

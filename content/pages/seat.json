@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "title": "Your seat | AWS User Group Quezon",
+    "description": "See or cancel your event seat."
+  },
+  "heading": "Your seat",
+  "loading": "Checking your seat…",
+  "reserved": {
+    "heading": "Your seat is reserved",
+    "text": "If your plans change, please cancel so someone else can attend."
+  },
+  "waiting": {
+    "heading": "You're on the waiting list",
+    "text": "If a seat opens for you, we will email you. You can leave the list at any time."
+  },
+  "cancelled": {
+    "heading": "Your seat is cancelled",
+    "text": "You are still a member. To ask about a new seat, email {{contactEmail}}."
+  },
+  "cancel": {
+    "button": "Cancel my seat",
+    "waitingButton": "Leave the waiting list",
+    "confirmHeading": "Cancel your place?",
+    "confirmText": "This can't be undone here. Another person may get your place.",
+    "confirmButton": "Yes, cancel",
+    "keepButton": "Keep my place",
+    "loading": "Cancelling…",
+    "error": "We couldn't cancel your place. Please try again."
+  },
+  "expired": {
+    "heading": "This link has expired",
+    "text": "For help with your seat, email {{contactEmail}}."
+  },
+  "invalid": {
+    "heading": "This link doesn't work",
+    "text": "Open the link from your latest seat email, and check that it was copied in full."
+  },
+  "error": {
+    "heading": "We couldn't load your seat",
+    "text": "Please try again in a few minutes."
+  }
+}

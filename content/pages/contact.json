@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "title": "Contact | AWS User Group Quezon",
+    "description": "Email us, find our social pages or ask about partnering."
+  },
+  "heading": "Contact us",
+  "intro": "Questions and ideas are welcome.",
+  "email": { "heading": "Email", "address": "{{contactEmail}}" },
+  "social": { "heading": "Social media", "empty": "Social media links: TBA" },
+  "partners": {
+    "heading": "Partner with us",
+    "text": "Would your school or organization like to support the community, share a venue or offer a speaker? Email us at {{contactEmail}}."
+  }
+}

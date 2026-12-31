@@ -1,0 +1,8 @@
+{
+  "subject": "A seat opened up and it's yours: {{eventName}}",
+  "text": "Hello {{fullName}},\n\nGood news. A seat opened up and we reserved it for you.\n\n{{eventName}}\nDate: {{eventDate}}\nTime: {{eventTime}}\nVenue: {{venue}}\n\nView your seat or cancel it:\n{{seatUrl}}\n\nPlease cancel if you can't come, so the next person can attend.\n\n--\nAWS User Group Quezon is a volunteer community. AWS is a trademark of Amazon.com, Inc. or its affiliates.\nQuestions: {{contactEmail}}\nPrivacy notice: {{privacyUrl}}",
+  "action": {
+    "label": "View my seat",
+    "url": "{{seatUrl}}"
+  }
+}
