@@ -1,0 +1,9 @@
+---
+import Layout from '../components/Layout.astro';
+import { errors, labels } from '@cloud-quezon/content';
+---
+
+<Layout meta={{ title: errors.notFound, description: errors.notFound }}>
+  <h1>{errors.notFound}</h1>
+  <a href="/">{labels.actions.home}</a>
+</Layout>

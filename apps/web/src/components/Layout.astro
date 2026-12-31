@@ -1,0 +1,68 @@
+---
+import { labels as l, errors } from '@cloud-quezon/content';
+import '../style.css';
+interface Props {
+  meta: { title: string; description: string };
+  home?: boolean;
+  wide?: boolean;
+  interactive?: boolean;
+}
+const { meta, home, wide, interactive } = Astro.props;
+const links = [
+  ['/', l.nav.home],
+  ['/about', l.nav.about],
+  ['/events', l.nav.events],
+  ['/join', l.nav.join],
+  ['/contact', l.nav.contact],
+  ['/privacy', l.nav.privacy],
+] as const;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content={meta.description} />
+    <meta name="referrer" content="no-referrer" />
+    <title>{meta.title}</title>
+  </head>
+  <body>
+    {!home && (
+      <header>
+        <a class="skip" href="#main">
+          {l.skipToContent}
+        </a>
+        <div class="wrap bar">
+          <a class="brand" href="/">
+            {l.siteName}
+          </a>
+          <nav>
+            {links.slice(1, 5).map(([url, label]) => (
+              <a
+                href={url}
+                aria-current={Astro.url.pathname.replace(/\/$/, '') === url ? 'page' : undefined}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </header>
+    )}
+    <main id="main" class:list={{ wrap: !home, wide, hero: home }} tabindex="-1">
+      {interactive && <noscript>{errors.javascriptRequired}</noscript>}
+      <slot />
+    </main>
+    <footer>
+      <div class="wrap">
+        <nav>
+          {links.map(([url, label]) => (
+            <a href={url}>{label}</a>
+          ))}
+        </nav>
+        <p>{l.footer.notice}</p>
+      </div>
+    </footer>
+  </body>
+</html>

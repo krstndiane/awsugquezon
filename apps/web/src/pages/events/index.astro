@@ -1,0 +1,19 @@
+---
+import Layout from '../../components/Layout.astro';
+import Places from '../../components/Places.astro';
+import Details from '../../components/Details.astro';
+import { pages } from '@cloud-quezon/content/pages';
+const p = pages.events;
+---
+
+<Layout meta={p.meta} interactive>
+  <h1>{p.heading}</h1>
+  <p class="intro">{p.intro}</p>
+  <section id="listing">
+    <h2>{pages.event.heading}</h2>
+    <p>{pages.event.summary}</p>
+    <Details />
+    <a href="/events/kickoff-2027">{p.detailsLink}</a>
+  </section>
+  <Places />
+</Layout>
