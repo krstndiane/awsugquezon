@@ -114,8 +114,11 @@ function toFailure(error: unknown, routeName: string): ApiFailure {
   return new ApiFailure(code);
 }
 
-/** One limit for all changes and retries of a request. The other 9 of 29 seconds are for email. */
-const requestMs = 20_000;
+/**
+ * One limit for all changes and retries of a request. The other 11 of 29 seconds are for email: 2 to
+ * check it, 8 to send it and 1 to note that it was sent.
+ */
+const requestMs = 18_000;
 
 /**
  * Builds one Lambda function from contract routes. It checks the origin header, the role and the

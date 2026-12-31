@@ -2,7 +2,8 @@ import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import type { EmailMessage, EmailSettings } from './compose.ts';
 
 export interface Mailer {
-  send(message: EmailMessage): Promise<void>;
+  /** Gives up when `signal` aborts. */
+  send(message: EmailMessage, signal?: AbortSignal): Promise<void>;
 }
 
 export interface Mail extends EmailSettings {
@@ -19,7 +20,7 @@ export function createSesMailer(
   }),
 ): Mailer {
   return {
-    async send({ to, subject, text }) {
+    async send({ to, subject, text }, signal) {
       await client.send(
         new SendEmailCommand({
           FromEmailAddress: from,
@@ -32,6 +33,7 @@ export function createSesMailer(
             },
           },
         }),
+        { abortSignal: signal },
       );
     },
   };

@@ -293,3 +293,141 @@ test('a failed cleanup logs and throws only fixed codes', async () => {
   expect(`${(error as Error).stack}${lines.join()}`).not.toContain('@example');
   expect(lines.join()).toContain('CLEANUP_PART_FAILED');
 });
+
+describe('an email that is no longer true is not sent', () => {
+  /** Does something once, right after the first transaction that contains `text` was saved. */
+  const afterSaving = (text: string, action: () => Promise<unknown>) => {
+    let done = false;
+    return api.intercept(async ({ input }, run) => {
+      const result = await run();
+      if (!done && isPut(input) && JSON.stringify(input).includes(text)) {
+        done = true;
+        await action();
+      }
+      return result;
+    });
+  };
+  const memberId = async (email: string) =>
+    String((await api.items('MEMBER#')).find((member) => member['email'] === email)?.['memberId']);
+
+  test('when the member is deleted after confirming', async () => {
+    await api.join({ email: 'tala@example.com' });
+    const token = await api.token('tala@example.com', 'confirmMembership');
+    const id = await memberId('tala@example.com');
+    const restore = afterSaving('"seatReserved"', () => deleteMember(api.store, id, 'test'));
+    expect((await api.confirm(token)).status).toBe(200);
+    restore();
+    expect(await api.items('MEMBER#')).toHaveLength(0);
+    expect(attempts).toBe(0);
+  });
+
+  test('when the person cancels right after the promotion', async () => {
+    await api.reset({ limit: 1 });
+    const seated = await api.addMember('seated');
+    const waiting = await api.addMember('waiting');
+    attempts = 0;
+    const restore = afterSaving('"seatAvailable"', () => cancelSeat(api.store, waiting.seatToken));
+    await api.cancel(seated.seatToken);
+    restore();
+    expect(await api.emails({ template: 'seatAvailable' })).toHaveLength(0);
+    expect(await api.emails({ template: 'seatCancelled' })).toHaveLength(1);
+  });
+
+  test.each(['deleted', 'cancelled'])(
+    'when the person is %s after cleanup took it',
+    async (how) => {
+      await api.join({ email: 'tala@example.com' });
+      const { notices } = await confirm(
+        api.store,
+        await api.token('tala@example.com', 'confirmMembership'),
+      );
+      const [notice] = notices;
+      if (notice?.template !== 'seatReserved') throw new Error('expected a ticket');
+      const restore = afterSaving('"attempts":2', () =>
+        how === 'deleted'
+          ? deleteMember(api.store, notice.member.memberId, 'test')
+          : cancelSeat(api.store, notice.token),
+      );
+      await cleanupAfter(3);
+      restore();
+      expect(attempts).toBe(0);
+      expect(failures()).toHaveLength(0);
+    },
+  );
+
+  test('when a later email replaced it', async () => {
+    await api.reset({ limit: 1 });
+    const seated = await api.addMember('seated');
+    await api.join({ email: 'waiting@example.com' });
+    const token = await api.token('waiting@example.com', 'confirmMembership');
+    const restore = afterSaving('"waitingList"', async () => {
+      await cancelSeat(api.store, seated.seatToken);
+      await promoteWaiting(api.store, 'kickoff-2027');
+    });
+    await api.confirm(token);
+    restore();
+    expect(await api.emails({ template: 'waitingList' })).toHaveLength(0);
+    await cleanupAfter(3);
+    expect(await api.emails({ template: 'seatAvailable' })).toHaveLength(1);
+  });
+
+  test('and if that cannot be checked, cleanup sends a ticket later', async () => {
+    await api.join({ email: 'tala@example.com' });
+    const token = await api.token('tala@example.com', 'confirmMembership');
+    let saved = false;
+    const restore = api.intercept(async ({ input }, run) => {
+      if (saved && 'Key' in input && !('UpdateExpression' in input)) throw new Error('broken');
+      const result = await run();
+      saved ||= isPut(input);
+      return result;
+    });
+    expect((await api.confirm(token)).status).toBe(200);
+    restore();
+    expect(attempts).toBe(0);
+    expect(failures()).toHaveLength(1);
+    await cleanupAfter(3);
+    expect(await api.emails({ template: 'seatReserved' })).toHaveLength(1);
+  });
+});
+
+test('two promotion batches share one deadline, and cleanup finishes the second', async () => {
+  await api.reset({ limit: 0 });
+  const tokens = await api.joinMany(30, 'waiting');
+  await Promise.all(tokens.map((token) => confirm(api.store, token)));
+  await api.table.db.send(
+    new UpdateCommand({
+      TableName: api.table.table,
+      Key: eventKey('kickoff-2027'),
+      UpdateExpression: 'SET #limit = :limit',
+      ExpressionAttributeNames: { '#limit': 'limit' },
+      ExpressionAttributeValues: { ':limit': 30 },
+    }),
+  );
+  let batches = 0;
+  const restore = api.intercept(async ({ input }, run) => {
+    if (!isPut(input)) return run();
+    batches += 1;
+    if (batches > 1) throw busy('ThrottlingException');
+    // The first batch uses up more than half of the time.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return run();
+  });
+  const started = performance.now();
+  const result = await promoteWaiting(within(api.table, 2500), 'kickoff-2027');
+  const elapsed = performance.now() - started;
+  restore();
+
+  expect(result.complete).toBe(false);
+  expect(result.notices).toHaveLength(25);
+  expect(batches).toBeGreaterThan(2);
+  // A new deadline for the second batch would end after 4 seconds.
+  expect(elapsed).toBeGreaterThan(1500);
+  expect(elapsed).toBeLessThan(3500);
+  expect(await api.event()).toMatchObject({ placesTaken: 25, waitingCount: 5 });
+
+  await cleanupAfter(3);
+  expect(await api.event()).toMatchObject({ placesTaken: 30, waitingCount: 0 });
+  const invited = (await api.emails({ template: 'seatAvailable' })).map(({ to }) => to);
+  expect(invited).toHaveLength(30);
+  expect(new Set(invited).size).toBe(30);
+});

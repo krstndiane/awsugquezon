@@ -9,7 +9,7 @@ import { useApi } from './api.ts';
 
 const api = useApi();
 
-const run = (script: string, ...args: string[]) =>
+const runOn = (table: string, endpoint: string, script: string, ...args: string[]) =>
   new Promise<{ code: number; output: string }>((resolve) => {
     execFile(
       process.execPath,
@@ -17,15 +17,17 @@ const run = (script: string, ...args: string[]) =>
         path.resolve(import.meta.dirname, `../scripts/${script}.ts`),
         '--',
         '--table',
-        api.table.table,
+        table,
         '--endpoint',
-        `http://127.0.0.1:${inject('dynamoDbPort')}`,
+        endpoint,
         ...args,
       ],
       (error, stdout, stderr) =>
         resolve({ code: error ? Number(error.code) : 0, output: stdout + stderr }),
     );
   });
+const run = (script: string, ...args: string[]) =>
+  runOn(api.table.table, `http://127.0.0.1:${inject('dynamoDbPort')}`, script, ...args);
 
 const setEvent = (field: string, value: unknown) =>
   api.table.db.send(
@@ -190,4 +192,116 @@ test('restore:member shows the plan, saves it with --yes and explains a refusal'
   expect((await run('restore-member', ...args, '--yes')).output).toContain('Nothing is missing');
   const refused = await run('restore-member', '--from', copy, '--member', 'x', '--yes');
   expect(refused).toEqual({ code: 1, output: 'Refused. --member is not a member id.\n' });
+});
+
+test('finding 16: seed:event refuses an event id that already has registrations', async () => {
+  await api.reset({ limit: 1 });
+  const { seatToken } = await api.addMember('tala');
+  const { db, table: TableName } = api.table;
+  const args = ['--title', 'Kickoff', '--date', '2027-01-22', '--limit', '1', '--yes'];
+  const lostEvent = async () => {
+    await db.send(new DeleteCommand({ TableName, Key: eventKey('kickoff-2027') }));
+    const before = await api.items();
+    const refused = await run('seed-event', ...args);
+    expect(refused.code).toBe(1);
+    expect(refused.output).toContain('If the event record is lost');
+    expect(await api.items()).toEqual(before);
+  };
+  const [event] = await api.items('EVENT#kickoff-2027');
+  await lostEvent();
+  // A cancelled registration counts as well.
+  await db.send(new PutCommand({ TableName, Item: event }));
+  await api.cancel(seatToken);
+  await lostEvent();
+});
+
+test('finding 17: update:event refuses to change the limit while a counter is wrong', async () => {
+  await api.addMember('tala');
+  for (const [counter, wrong, right] of [
+    ['placesTaken', 0, 1],
+    ['waitingCount', 3, 0],
+  ] as const) {
+    await setEvent(counter, wrong);
+    const before = await api.event();
+    const refused = await run('update-event', '--limit', '100', '--yes');
+    expect(refused.code).toBe(1);
+    expect(refused.output).toContain('--fix-counters');
+    expect(await api.event()).toEqual(before);
+    await setEvent(counter, right);
+  }
+  expect((await run('update-event', '--limit', '0', '--yes')).code).toBe(1);
+  expect((await run('update-event', '--limit', '1', '--yes')).code).toBe(0);
+  expect(await api.event()).toMatchObject({ limit: 1, placesTaken: 1 });
+});
+
+const scripts: [string, ...string[]][] = [
+  ['seed-event', '--title', 'X', '--date', '2027-02-01', '--limit', '5', '--id', 'second'],
+  ['update-event', '--limit', '5'],
+  ['check-table', '--fix-counters'],
+  ['restore-member', '--from', 'some-copy', '--member', '3f0c8a52-6b1e-4d7a-9c35-1a2b3c4d5e01'],
+];
+
+test.each(scripts)(
+  'finding 18: %s refuses a repeated option and changes nothing',
+  async (...script) => {
+    const [name, ...args] = script;
+    await setEvent('waitingCount', 3);
+    const before = await api.items();
+    for (const repeated of [
+      ['--table', 'other-table'],
+      ['--table=other-table'],
+      ['--endpoint', 'http://127.0.0.1:1'],
+      ['--region', 'ap-southeast-1', '--region', 'ap-southeast-1'],
+      ['--yes'],
+      [args[0], ...(args[1] ? [args[1]] : [])],
+    ]) {
+      const { code, output } = await run(name, ...args, '--yes', ...repeated.map(String));
+      expect([repeated, code]).toEqual([repeated, 1]);
+      expect(output).toContain('more than once');
+      expect(output).not.toContain('other-table');
+    }
+    expect(await api.items()).toEqual(before);
+  },
+);
+
+test.each(scripts)('finding 18: %s shows the table and where it is', async (...script) => {
+  const [name, ...args] = script;
+  const { output } = await run(name, ...args);
+  expect(output).toContain(`Table: ${api.table.table}\n`);
+  expect(output).toContain(`Endpoint: http://127.0.0.1:${inject('dynamoDbPort')}`);
+  if (name === 'restore-member') expect(output).toContain('Copy: some-copy\n');
+});
+
+test('finding 20: no script prints a malformed value or a raw error', async () => {
+  const secret = 'madeup@example.org';
+  const id = '3f0c8a52-6b1e-4d7a-9c35-1a2b3c4d5e01';
+  const seed = ['--title', 'X', '--date', '2027-02-01', '--limit', '5'];
+  for (const [name, ...args] of [
+    ['update-event', '--id', secret, '--limit', '5'],
+    ['update-event', secret],
+    ['update-event', `--${secret}`],
+    ['update-event', '--limit', secret],
+    ['update-event', '--status', secret],
+    ['seed-event', ...seed, '--id', secret],
+    ['seed-event', '--title', 'X', '--date', secret, '--limit', '5'],
+    ['restore-member', '--from', secret, '--member', id],
+    ['restore-member', '--from', 'some-copy', '--member', secret],
+    ['restore-member', '--from', 'some-copy', '--member', id],
+    ['check-table', secret],
+  ] as const) {
+    const { code, output } = await run(name, ...args);
+    expect([name, args, code]).toEqual([name, args, 1]);
+    expect(output).not.toMatch(/madeup|node:internal|\n {4}at |ResourceNotFoundException:/);
+  }
+  const elsewhere = await runOn(secret, `http://${secret}`, 'check-table');
+  expect(elsewhere.code).toBe(1);
+  expect(elsewhere.output).not.toContain('madeup');
+  const missing = await runOn(
+    'no-such-table',
+    `http://127.0.0.1:${inject('dynamoDbPort')}`,
+    'check-table',
+  );
+  expect(missing.code).toBe(1);
+  expect(missing.output).toContain('ResourceNotFoundException');
+  expect(missing.output).not.toMatch(/node:internal|\n {4}at /);
 });

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { privacyNoticeVersion } from '@cloud-quezon/content';
 import type { Seat, ValidJoinRequest } from '@cloud-quezon/contract';
 import { RetriesUsedUp, retryLostRaces } from '../data/conflicts.ts';
@@ -30,30 +30,66 @@ export type JoinNotice =
   | { template: 'confirmMembership'; member: MemberItem; token: string }
   | { template: 'alreadyRegistered'; member: MemberItem };
 
-/** How long a sign-up may go on trying. The rest of its fixed answer time is for the email. */
+/** How long a sign-up may start new attempts. The rest of its fixed answer time is for the email. */
 export const joinRetryMs = 800;
 
 /**
- * Saves a sign-up, or replaces an unconfirmed one. A confirmed member is not changed. Null means
- * another sign-up for the same email won, and its email is on the way.
+ * Saves a sign-up, or replaces an unconfirmed one. A confirmed member stays exactly the same. Null
+ * means another sign-up for the same email won, and its email is on the way.
+ *
+ * New, pending and confirmed addresses must be impossible to tell apart, also while DynamoDB is
+ * slow or refuses writes. So each takes two reads and one transaction of two conditional writes and
+ * two changes to tokens, even where a change has no effect.
  */
 export async function join(store: Store, request: ValidJoinRequest): Promise<JoinNotice | null> {
   const lockKey = emailKey(request.email);
+  const newMemberId = randomUUID();
   const findExisting = async () => {
     const lock = await getItem<{ memberId: string }>(store, lockKey);
-    return { lock, existing: lock && (await getMember(store, lock.memberId)) };
+    const memberId = lock?.memberId ?? newMemberId;
+    return { lock, memberId, existing: await getMember(store, memberId) };
   };
   /** The confirmation link that worked when this request began, if any. */
   let firstSeen: { hash: string | undefined } | undefined;
 
   const save = async (): Promise<JoinNotice> => {
-    const { lock, existing } = await findExisting();
+    const { lock, memberId, existing } = await findExisting();
     firstSeen ??= { hash: existing?.confirmTokenHash };
+    const putLockAndMember = (member: MemberItem): Change[] => [
+      {
+        Put: {
+          TableName: store.table,
+          Item: { ...lockKey, memberId },
+          ...(lock
+            ? {
+                ConditionExpression: 'memberId = :memberId',
+                ExpressionAttributeValues: { ':memberId': memberId },
+              }
+            : { ConditionExpression: 'attribute_not_exists(PK)' }),
+        },
+      },
+      {
+        Put: {
+          TableName: store.table,
+          Item: { ...memberKey(memberId), ...memberIndex(member), ...member },
+          ...(existing ? unchanged(existing) : { ConditionExpression: 'attribute_not_exists(PK)' }),
+        },
+      },
+    ];
+    const deleteToken = (hash: string): Change => ({
+      Delete: { TableName: store.table, Key: tokenKey(hash) },
+    });
+
     if (existing?.status === 'CONFIRMED') {
+      // Writes back what was read, and deletes tokens that do not exist.
+      await transact(store, [
+        ...putLockAndMember(existing),
+        deleteToken(unusedHash()),
+        deleteToken(unusedHash()),
+      ]);
       return { template: 'alreadyRegistered', member: existing };
     }
 
-    const memberId = lock?.memberId ?? randomUUID();
     const now = store.now();
     const time = now.toISOString();
     const { token, hash, put } = createToken(
@@ -80,34 +116,11 @@ export async function join(store: Store, request: ValidJoinRequest): Promise<Joi
       confirmedAt: null,
       confirmTokenHash: hash,
     };
-    const changes: Change[] = [
-      {
-        Put: {
-          TableName: store.table,
-          Item: { ...lockKey, memberId },
-          ...(lock
-            ? {
-                ConditionExpression: 'memberId = :memberId',
-                ExpressionAttributeValues: { ':memberId': memberId },
-              }
-            : { ConditionExpression: 'attribute_not_exists(PK)' }),
-        },
-      },
-      {
-        Put: {
-          TableName: store.table,
-          Item: { ...memberKey(memberId), ...memberIndex(member), ...member },
-          ...(existing ? unchanged(existing) : { ConditionExpression: 'attribute_not_exists(PK)' }),
-        },
-      },
+    await transact(store, [
+      ...putLockAndMember(member),
       put,
-    ];
-    if (existing) {
-      changes.push({
-        Delete: { TableName: store.table, Key: tokenKey(existing.confirmTokenHash) },
-      });
-    }
-    await transact(store, changes);
+      deleteToken(existing?.confirmTokenHash ?? unusedHash()),
+    ]);
     return { template: 'confirmMembership', member, token };
   };
 
@@ -123,6 +136,9 @@ export async function join(store: Store, request: ValidJoinRequest): Promise<Joi
     return null;
   }
 }
+
+/** Looks like a token's hash, but no token has it. */
+const unusedHash = () => randomBytes(32).toString('hex');
 
 /** The member still has the status and every link that were read. */
 const unchanged = (member: MemberItem) => ({
