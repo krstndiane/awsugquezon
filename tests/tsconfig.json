@@ -1,1 +1,6 @@
-{ "extends": "../tsconfig.base.json", "include": ["**/*.ts"] }
+{
+  "extends": "../tsconfig.base.json",
+  // DOM types are for code that Playwright runs inside the page.
+  "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"] },
+  "include": ["**/*.ts"]
+}

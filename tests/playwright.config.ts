@@ -1,23 +1,47 @@
+import { mkdirSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+import {
+  apiCommand,
+  apiOrigin,
+  mailDir,
+  repoRoot,
+  serverEnv,
+  siteOrigin,
+  webCommand,
+} from './support/env.ts';
 
-// Not Astro's default port, so a running `pnpm dev` is never tested by mistake.
-// Set E2E_PORT when two worktrees run browser tests at the same time.
-const port = process.env.E2E_PORT ?? '4399';
-const baseURL = `http://127.0.0.1:${port}`;
 const isCI = Boolean(process.env.CI);
+mkdirSync(mailDir, { recursive: true });
+
+const server = { cwd: repoRoot, env: serverEnv, reuseExistingServer: false, timeout: 180_000 };
 
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.spec.ts',
   forbidOnly: isCI,
+  // A test that fails once and passes later is unstable, not passed (brief, section 10).
   retries: 0,
+  // All tests share one API and reset it, so they run one at a time.
+  workers: 1,
+  fullyParallel: false,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL, trace: 'retain-on-failure' },
-  projects: [{ name: 'desktop-chrome', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: `pnpm --filter @cloud-quezon/web run build && pnpm --filter @cloud-quezon/web run preview --host 127.0.0.1 --port ${port}`,
-    url: baseURL,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  use: { baseURL: siteOrigin, trace: 'retain-on-failure' },
+  projects: [
+    // Section 6 asks for a 360 px phone first.
+    {
+      name: 'mobile-chrome',
+      use: { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } },
+    },
+    { name: 'mobile-safari', use: { ...devices['iPhone 15'] } },
+    {
+      name: 'desktop-chrome',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+    },
+  ],
+  webServer: [
+    { ...server, command: apiCommand, url: `${apiOrigin}/api/events` },
+    { ...server, command: webCommand, url: siteOrigin },
+  ],
 });

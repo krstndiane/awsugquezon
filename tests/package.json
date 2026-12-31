@@ -6,12 +6,15 @@
   "scripts": {
     "typecheck": "tsc",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "prove": "node stub/prove.ts"
   },
   "dependencies": {
+    "@cloud-quezon/content": "workspace:*",
     "@cloud-quezon/contract": "workspace:*"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1"
   }
 }
