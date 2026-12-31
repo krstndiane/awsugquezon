@@ -1,7 +1,7 @@
 /**
  * Builds and serves the website for the browser tests. Builds that run at the same time share
- * Vite's cache folder in apps/web/node_modules and break each other, so they take turns here:
- * one run holds the lock until its site answers. After that every run has its own folder and port.
+ * folders in apps/web (Vite's cache and Astro's notes) and break each other, so they take turns
+ * here: one run holds the lock until its site answers. Then every run has its own folder and port.
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -48,4 +48,7 @@ const answers = () =>
     () => false,
   );
 while (held && !(await answers())) await pause();
+// Astro allows one preview per project folder and notes the running one in this file. The note is
+// about the server just started, because this run holds the lock. Without it the next run may start.
+if (held) rmSync(`${repoRoot}apps/web/.astro/preview.json`, { force: true });
 release();

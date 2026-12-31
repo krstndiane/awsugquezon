@@ -75,7 +75,7 @@ test('the answer takes the same time for new, unconfirmed and confirmed addresse
   const averages = Object.values(times).map(typical);
   const summary = `new, pending, confirmed: ${averages.map(Math.round).join(', ')} ms`;
   expect(Math.max(...averages) - Math.min(...averages), summary).toBeLessThan(50);
-  // Without a minimum an answer takes a few milliseconds here, but much longer and less evenly in
-  // production, where a difference this test cannot see would show.
+  // Without a minimum, answers here are fast and about equal, but in production they are slower and
+  // less even, and could show a difference this test cannot see.
   expect(Math.min(...Object.values(times).flat()), 'fastest answer').toBeGreaterThan(1000);
 }, 180_000);
