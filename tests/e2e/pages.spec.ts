@@ -184,6 +184,15 @@ test('places left are the real number', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('a closed kickoff says so and does not offer the waiting list', async ({ page }) => {
+  await reset({ status: 'CLOSED' });
+  await page.goto(kickoffPath);
+  await expect(
+    seen(page, pages.event.states.closed).or(seen(page, states.closed)).first(),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: pages.event.register.waitingButton })).toHaveCount(0);
+});
+
 test('a full kickoff offers the waiting list', async ({ page }) => {
   await answerWith(page, 'listEvents', mockResponses.listEvents.full);
   await page.goto(kickoffPath);

@@ -43,5 +43,6 @@ A pass against the stub says nothing about the real product.
 - "Phone Safari" is Playwright's WebKit on a Mac, not a real iPhone.
 - Automated accessibility checks find only part of all problems. A person still has to try a screen reader.
 - The tests cannot see whether a seat and its counter change in one DynamoDB transaction. They check the result under concurrent requests.
-- Response time of `POST /api/members` for known and unknown addresses is not measured.
+- Response times are compared on one computer. This finds an obvious difference, not a subtle one.
+- Nothing here makes an email fail, so the retry of unsent ticket emails and the `EMAIL_SEND_FAILED` log line are not tested.
 - Real email delivery, Cognito, CloudFront, the firewall and API Gateway are not tested here.

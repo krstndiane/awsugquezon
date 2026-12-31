@@ -102,7 +102,14 @@ function joinPage(form) {
       sending = false;
     }
   });
-  call('GET', '/api/events').then(({ events }) => { $('full').hidden = events[0].placesLeft > 0; }, () => {});
+  call('GET', '/api/events').then(({ events }) => { 
+    const closed = events[0].status === 'CLOSED';
+    if (closed) {
+      $('full').textContent = copy.pages.join.kickoffClosed;
+      form.querySelector('[name="attendKickoff"][value="false"]').checked = true;
+    }
+    $('full').hidden = !closed && events[0].placesLeft > 0;
+  }, () => {});
 }
 
 // --- Emailed links ---
@@ -172,7 +179,9 @@ async function eventPage(places) {
   const { event: text } = copy.labels;
   try {
     const { events: [event] } = await call('GET', '/api/events');
-    if (event.placesLeft === 0) {
+    if (event.status === 'CLOSED' && !broken('hides-closed')) {
+      places.textContent = copy.pages.event.states.closed;
+    } else if (event.placesLeft === 0) {
       places.textContent = text.full;
       $('register').textContent = copy.pages.event.register.waitingButton;
     } else {

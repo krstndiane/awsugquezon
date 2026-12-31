@@ -135,6 +135,26 @@ describe('nobody can find out who is registered', () => {
     }
   });
 
+  test('the answer takes the same time for new, unconfirmed and confirmed addresses', async () => {
+    const pending = await joinAndGetToken();
+    const confirmed = await joinAndConfirm();
+    const times = { new: [] as number[], pending: [] as number[], confirmed: [] as number[] };
+    const time = async (kind: keyof typeof times, body: object) => {
+      const begin = performance.now();
+      await ok('joinMember', { body });
+      times[kind].push(performance.now() - begin);
+    };
+    // Taking turns spreads any slow moment of this computer over all three.
+    for (let round = 0; round < 9; round += 1) {
+      await time('new', joinRequest());
+      await time('pending', pending.person);
+      await time('confirmed', confirmed.person);
+    }
+    const medians = Object.values(times).map((values) => values.sort((a, b) => a - b)[4]!);
+    // "Obvious timing" (docs/INTERFACES.md): 50 ms is far more than a fixed answer time varies.
+    expect(Math.max(...medians) - Math.min(...medians)).toBeLessThan(50);
+  });
+
   test('answers to a token contain no name or email address', async () => {
     const { person, confirmToken, seatToken } = await joinAndConfirm({ fullName: 'Amihan Lihim' });
     for (const [route, token] of [

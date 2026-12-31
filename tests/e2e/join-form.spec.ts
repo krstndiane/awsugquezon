@@ -13,6 +13,7 @@ import {
 import {
   answerWith,
   checkbox,
+  choose,
   controlOf,
   errors,
   fillJoinForm,
@@ -224,4 +225,24 @@ test('when the kickoff is full, the form says so', async ({ page }) => {
   await reset({ limit: 0 });
   await page.goto('/join');
   await expect(seen(page, pages.join.kickoffFull)).toBeVisible();
+});
+
+test('when the kickoff is closed, the form says so and still accepts members', async ({ page }) => {
+  await reset({ status: 'CLOSED' });
+  await page.goto('/join');
+  await expect(seen(page, pages.join.kickoffClosed)).toBeVisible();
+  const { fields } = form;
+  const person = joinRequest({ attendKickoff: false });
+  // The page has already answered the kickoff question with No, so this fills in the rest.
+  await textField(page, 'fullName').fill(person.fullName);
+  await textField(page, 'email').fill(person.email);
+  await textField(page, 'organization').fill(person.organization);
+  await choose(page, 'occupation', fields.occupation.options[person.occupation]);
+  await choose(page, 'municipality', fields.municipality.options[person.municipality]);
+  await choose(page, 'awsExperience', fields.awsExperience.options[person.awsExperience]);
+  await choose(page, 'isUnder18', form.no);
+  await checkbox(page, 'privacyConsent').check();
+  await submitButton(page).click();
+  await expect(headingNamed(page, pages.join.success.heading)).toBeVisible();
+  expect((await memberByEmail(person.email)).attendKickoff).toBe(false);
 });

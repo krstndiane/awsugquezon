@@ -133,6 +133,7 @@ async function joinMember(body: ValidJoinRequest) {
     await send('alreadyRegistered', known);
     return broken('reveals-members') ? { message: 'You are already a member.' } : answer;
   }
+  if (broken('slow-for-new') && !known) await new Promise((resolve) => setTimeout(resolve, 80));
   const member: Member = {
     ...details,
     memberId: known?.memberId ?? randomUUID(),
