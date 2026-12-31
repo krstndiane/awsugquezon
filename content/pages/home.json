@@ -12,5 +12,35 @@
     "empty": "The next event is TBA.",
     "error": "We can't load the next event right now."
   },
-  "joinButton": "Join"
+  "joinButton": "Join",
+  "story": {
+    "loading": "Planting the grove",
+    "scene": {
+      "group": "AWS User Group",
+      "place": "Quezon",
+      "steps": [
+        ["Learn", "about AWS"],
+        ["Meet", "others"],
+        ["Grow", "your career"]
+      ]
+    },
+    "mission": "Our mission is to help people in Quezon Province learn about AWS, meet others who share the interest, and grow their cloud careers.",
+    "plans": {
+      "heading": "1 to 2 events a month",
+      "text": "We plan to be a local chapter of AWS User Group Philippines."
+    },
+    "kickoff": {
+      "heading": "Kickoff",
+      "text": "Our first event. Learn what the AWS User Group is and how membership can support your cloud career.",
+      "placesLeft": "Places left",
+      "full": "Full",
+      "closed": "Closed"
+    },
+    "team": "Team",
+    "seed": "Every grove starts with one coconut",
+    "grow": {
+      "heading": "Grow with us",
+      "text": "Professionals and students are welcome."
+    }
+  }
 }

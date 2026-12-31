@@ -1,30 +1,129 @@
 ---
 import Layout from '../components/Layout.astro';
+import Ninja from '../components/Ninja.astro';
+import { labels as l } from '@cloud-quezon/content';
 import { pages } from '@cloud-quezon/content/pages';
-const p = pages.home;
+import '../grove.css';
+const { home: p, about, event } = pages;
+const s = p.story;
 ---
 
 <Layout meta={p.meta} home>
-  <div class="wrap landing">
-    <div>
-      <h1>{p.heading}</h1>
-      <p class="purpose">{p.purpose}</p>
-      <div class="invitation">
-        <a class="button" href="/join">
-          {p.joinButton}
-          <span aria-hidden="true">→</span>
-        </a>
-        <a class="next" href="/events/kickoff-2027">
-          <strong>
-            {p.nextEvent.heading} · {p.nextEvent.name}
-          </strong>
+  <div id="track">
+    <div id="stage">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div id="veil"></div>
+      <h1>
+        <span>{s.scene.group}</span> <strong>{s.scene.place}</strong>
+      </h1>
+
+      <section class="p" id="hero" data-in="0" data-out="7.5" data-stop="0" tabindex="-1">
+        <div>
+          <p class="lead">{p.purpose}</p>
+          <a class="button" href="/join">
+            {p.joinButton}
+          </a>
+        </div>
+        <p class="next">
+          <a href="/events/kickoff-2027">
+            {p.nextEvent.heading}: {p.nextEvent.name}
+          </a>
           {p.nextEvent.date}
-        </a>
+        </p>
+      </section>
+
+      <section class="p" id="mission" data-in="19.5" data-out="39" data-stop="26" tabindex="-1">
+        <p class="lead">{s.mission}</p>
+      </section>
+
+      <section class="p" id="plan" data-in="45.5" data-out="54.5">
+        <h2>{s.plans.heading}</h2>
+        <p class="lead">{s.plans.text}</p>
+      </section>
+
+      <section class="p" id="kick" data-in="58.5" data-out="66" data-stop="62" tabindex="-1">
+        <div>
+          <h2>{s.kickoff.heading}</h2>
+          <p class="lead">{s.kickoff.text}</p>
+          <a class="more" href="/events/kickoff-2027">
+            {l.actions.viewEvent}
+          </a>
+        </div>
+        <dl>
+          <div>
+            <dt>{l.event.date}</dt>
+            <dd>{event.details.date}</dd>
+          </div>
+          <div>
+            <dt>{l.event.time}</dt>
+            <dd id="time">{l.tba}</dd>
+          </div>
+          <div>
+            <dt>{l.event.venue}</dt>
+            <dd id="venue">{l.tba}</dd>
+          </div>
+          <div>
+            <dt>{s.kickoff.placesLeft}</dt>
+            <dd id="left">…</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div id="cream">
+        <div id="shade" aria-hidden="true"></div>
+        <section id="team" data-stop="81" tabindex="-1">
+          <h2>{about.team.heading}</h2>
+          <ul>
+            {about.team.members.map((m) => (
+              <li>
+                <b>{m.name}</b>
+                <span>{m.role}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-    </div>
-    <div class="scene">
-      <img src="/quezon.svg" width="500" height="480" alt="" />
-      <slot name="mascot" />
+
+      <section class="p" id="seed" data-in="88.2" data-out="92.6">
+        <h2>{s.seed}</h2>
+      </section>
+
+      <section class="p" id="grow" data-in="94.6" data-out="101" data-stop="100" tabindex="-1">
+        <h2>{s.grow.heading}</h2>
+        <p class="lead">{s.grow.text}</p>
+        <a class="button" href="/join">
+          {l.actions.join}
+        </a>
+      </section>
+
+      <div id="grove-nav">
+        <a class="brand" href="#hero">
+          {l.siteName}
+        </a>
+        <nav aria-label={l.nav.menu}>
+          <a href="#mission" data-a="18" data-b="56">
+            {l.nav.about}
+          </a>
+          <a href="#kick" data-a="56" data-b="74">
+            {l.nav.events}
+          </a>
+          <a href="#team" data-a="74" data-b="88">
+            {s.team}
+          </a>
+          <a href="#grow" data-a="88" data-b="101">
+            {l.nav.join}
+          </a>
+        </nav>
+      </div>
+
+      <div id="alt" aria-hidden="true">
+        <div id="grown"></div>
+        <Ninja />
+      </div>
+      <p id="load" aria-hidden="true">
+        {s.loading}
+      </p>
     </div>
   </div>
 </Layout>
+<script src="../lib/grove.ts"></script>

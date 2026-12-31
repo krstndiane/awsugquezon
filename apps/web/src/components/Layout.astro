@@ -26,6 +26,8 @@ const links = [
     <meta name="description" content={meta.description} />
     <meta name="referrer" content="no-referrer" />
     <title>{meta.title}</title>
+    {home && <script is:inline src="/grove-gate.js" />}
+    {home && <link rel="preload" as="image" href="/grove.webp" />}
   </head>
   <body>
     {!home && (
@@ -54,7 +56,7 @@ const links = [
       {interactive && <noscript>{errors.javascriptRequired}</noscript>}
       <slot />
     </main>
-    <footer>
+    <footer id="foot" class:list={{ p: home }} data-in={home && 95.5} data-out={home && 101}>
       <div class="wrap">
         <nav>
           {links.map(([url, label]) => (

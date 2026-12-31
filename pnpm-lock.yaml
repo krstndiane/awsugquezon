@@ -50,6 +50,9 @@ importers:
       astro:
         specifier: ^7.5.5
         version: 7.5.5(@types/node@26.6.12)(@typescript-eslint/types@8.79.0)(yaml@2.9.1)
+      three:
+        specifier: 0.180.0
+        version: 0.180.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2046,6 +2049,9 @@ packages:
   synckit@0.12.6:
     resolution: {integrity: sha512-Z1YecCftKMEqT0teqsrVHY7NmPbpzf9kS5Jtxg+iVsCvf7QEXAZV26kEeiH5XWx4bmUwnHyN3mBEy8IDTq7h8g==}
     engines: {node: ^14.18.0 || >=16.0.0}
+
+  three@0.180.0:
+    resolution: {integrity: sha512-o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w==}
 
   tiny-inflate@1.0.3:
     resolution: {integrity: sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==}
@@ -4383,6 +4389,8 @@ snapshots:
   synckit@0.12.6:
     dependencies:
       '@pkgr/core': 0.3.6
+
+  three@0.180.0: {}
 
   tiny-inflate@1.0.3: {}
 
