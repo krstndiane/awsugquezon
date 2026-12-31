@@ -9,7 +9,7 @@ Updated 2027-01-01 by the lead. Orca run: `run_04b751874d56`.
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
 | T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Second fix round done (363c77a); removing `restore:member`, then review by claude-sonnet-5-6 |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Merged; all review findings closed |
-| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | All findings closed except the restore guide; removing that guide, then review by claude-sonnet-5-6 |
+| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Merged (de43b5a) |
 | T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Accepted (19fd5d6): API 124 of 124 and 141 of 141 on each of three browsers against the real product, run by T7; merges after T4, then the lead reruns it |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
 | T9 Launch runbook | Lead | claude-opus-5-6 | none | Waiting for T8 |
@@ -22,7 +22,7 @@ None. gpt-6.3-astra has been unavailable since 2026-12-31, because the ChatGPT w
 
 ## Branches
 
-`integration` holds accepted work. `api-data` (T4), `aws-infra` (T6) and `test-suite` (T7) are unfinished: they are not approved or not merged yet, so do not deploy them. `main` is not pushed until release 1 is approved.
+`integration` holds accepted work. `api-data` (T4) and `test-suite` (T7) are unfinished: they are not approved or not merged yet, so do not deploy them. `main` is not pushed until release 1 is approved.
 
 ## Website update 01
 
@@ -34,7 +34,7 @@ Instructions: `docs/UPDATE_01.md` (from Dia, 2027-01-01). Order: finish and merg
 | U2 Logo, page removal, Join, sound | gpt-6.3-astra, no credits on 2027-01-01 | not created | Waits for U1, T7 and Dia's choice of model |
 | U3 Tests | claude-opus-5-6 | not created | Waits for U1 and T7 |
 | U4 Review | depends on who builds U2 | not created | Waits for U2 and U3 |
-| Final review of T6 | claude-sonnet-5-6 | `task_1c0e28282799` | Approved at 9fe7dc8; small follow-ups being closed in `task_43d0eac5207e` |
+| Final review of T6 | claude-sonnet-5-6 | `task_1c0e28282799` | Approved at 9fe7dc8; follow-ups closed in de43b5a; merged |
 | Final review of T4 | claude-sonnet-5-6 | see Orca | Running on 33857c2, which passed two full test runs (269 of 269) |
 
 - The update stays in the existing Orca run, so mail about T4 and T6 keeps reaching the lead.
