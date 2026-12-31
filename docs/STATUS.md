@@ -30,7 +30,7 @@ Instructions: `docs/UPDATE_01.md` (from Dia, 2027-01-01). Order: finish and merg
 
 | Task | Model | Orca task | State |
 | --- | --- | --- | --- |
-| U1 Copy | claude-sonnet-5-6 | `task_f55ed436755a` | Running on `update-copy` |
+| U1 Copy | claude-sonnet-5-6 | `task_f55ed436755a` | Merged (1b857fb) |
 | U2 Logo, page removal, Join, sound | gpt-6.3-astra, no credits on 2027-01-01 | not created | Waits for U1, T7 and Dia's choice of model |
 | U3 Tests | claude-opus-5-6 | not created | Waits for U1 and T7 |
 | U4 Review | depends on who builds U2 | not created | Waits for U2 and U3 |
@@ -39,6 +39,7 @@ Instructions: `docs/UPDATE_01.md` (from Dia, 2027-01-01). Order: finish and merg
 - The update stays in the existing Orca run, so mail about T4 and T6 keeps reaching the lead.
 - The 3D home page on the local branch `grove-home` is not part of the update: it is over the 200 KB limit and shows the core team. It stays unmerged unless Dia asks for it.
 - Joining is free. Whether the kickoff has an entrance fee is not decided, so no page may say it is free.
+- Join success step 2 is "Follow the steps in the email.", because an already registered address has nothing to confirm. `timeNote` stays hidden until someone measures the time.
 - For the runbook: link preview tags need the absolute site address once Dia chooses the domain.
 
 ## Decisions
