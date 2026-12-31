@@ -47,6 +47,7 @@ Rules that match the deployed permissions:
 - `admin-export` reads the same way and can also use `PutItem`, only for keys starting with `AUDIT#`.
 - `join`, `confirm`, `seat`, `admin-delete` and `cleanup` read and write items, including in transactions.
 - Email goes out through the SES v2 `SendEmail` call, from `MAIL_FROM`, with `SES_CONFIGURATION_SET`.
+- `join`, `confirm`, `seat` and `admin-delete` have a 29-second timeout, because they retry for up to 20 seconds when many people compete for seats.
 - When an email cannot be sent, the log line contains the exact word `EMAIL_SEND_FAILED` and no personal data. An alarm counts it.
 
 The event record is created once per environment by a T4 script, `pnpm --filter @cloud-quezon/api run seed:event`, that reads its values from arguments. The runbook will explain it. Agents run it only against DynamoDB Local.
