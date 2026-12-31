@@ -28,19 +28,27 @@ async function noSoonerThan(ms: number, work: Promise<void>) {
   if (result.status === 'rejected') throw result.reason;
 }
 
-/** Also ends work that ignores its deadline. */
+/** Timers can fire a little before their time on the `performance.now()` clock. */
+const timerSlackMs = 10;
+
+/** Fails when the time is up, even if the work ignores its deadline and never ends. */
 async function withinDeadline({ deadline }: Store, work: Promise<void>) {
   let timer: NodeJS.Timeout | undefined;
-  const timeUp = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, deadline - performance.now());
+  const timeUp = new Promise<never>((_resolve, reject) => {
+    // The timer itself decides. Asking the clock again could still find a moment left, and the
+    // answer would then be 202 for something that was never saved.
+    timer = setTimeout(
+      () => reject(new ApiFailure('SERVICE_UNAVAILABLE')),
+      deadline - performance.now(),
+    );
   });
   try {
     await Promise.race([work, timeUp]);
   } finally {
     clearTimeout(timer);
   }
-  // An email that was stopped by the deadline is only logged, so the time decides and not the work.
-  if (performance.now() >= deadline - 1) throw new ApiFailure('SERVICE_UNAVAILABLE');
+  // An email that the deadline stopped is only logged, so its sign-up seems to end normally.
+  if (performance.now() >= deadline - timerSlackMs) throw new ApiFailure('SERVICE_UNAVAILABLE');
 }
 
 export const joinFunction = (
