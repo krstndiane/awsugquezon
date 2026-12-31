@@ -3,6 +3,7 @@ import path from 'node:path';
 import { DeleteCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { expect, inject, test } from 'vitest';
 import { emailKey, eventKey, memberKey, tokenKey } from '../src/data/keys.ts';
+import { findProblems } from '../scripts/table-check.ts';
 import { useApi } from './api.ts';
 
 const api = useApi();
@@ -70,6 +71,8 @@ test('check:table reports every kind of problem with ids only', async () => {
 
   const over = await run('check-table');
   expect(over.code).toBe(1);
+  // Checked at the time of the tests, because the script itself uses the real time.
+  const problems = await findProblems(api.table);
   for (const line of [
     'Event kickoff-2027: placesTaken is 7, but 2 places are taken',
     'Event kickoff-2027: waitingCount is 0, but 2 people are waiting',
@@ -80,12 +83,12 @@ test('check:table reports every kind of problem with ids only', async () => {
     `Token (SEAT): no member ${id('one')}`,
     `Member ${id('two')}: no email lock`,
   ]) {
-    expect(over.output).toContain(line);
+    expect(problems).toContain(line);
   }
-  expect(over.output).not.toMatch(/@|Peñaflor|nobody/);
+  expect(over.output + problems.join()).not.toMatch(/@|Peñaflor|nobody/);
 
   await setEvent('limit', 5);
-  expect((await run('check-table')).output).toContain(
+  expect(await findProblems(api.table)).toContain(
     'Event kickoff-2027: 2 people are waiting while 3 places are free',
   );
 });
