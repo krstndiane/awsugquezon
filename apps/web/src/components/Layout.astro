@@ -2,6 +2,7 @@
 import { labels as l, errors } from '@cloud-quezon/content';
 import '../style.css';
 import Brand from './Brand.astro';
+import Footer from './Footer.astro';
 import { logo } from '../lib/logo';
 interface Props {
   meta: { title: string; description: string };
@@ -13,11 +14,9 @@ interface Props {
 }
 const { meta, home, wide, bleed, interactive } = Astro.props;
 const links = [
-  ['/', l.nav.home],
   ['/events', l.nav.events],
   ['/join', l.nav.join],
   ['/contact', l.nav.contact],
-  ['/privacy', l.nav.privacy],
 ] as const;
 ---
 
@@ -47,7 +46,7 @@ const links = [
         <div class="wrap bar">
           <Brand href="/" />
           <nav>
-            {links.slice(1, 4).map(([url, label]) => (
+            {links.map(([url, label]) => (
               <a
                 href={url}
                 aria-current={Astro.url.pathname.replace(/\/$/, '') === url ? 'page' : undefined}
@@ -63,16 +62,6 @@ const links = [
       {interactive && <noscript>{errors.javascriptRequired}</noscript>}
       <slot />
     </main>
-    <footer id="foot" class:list={{ p: home }} data-in={home && 95.5} data-out={home && 101}>
-      <div class="wrap">
-        {!home && <Brand href="/" />}
-        <nav>
-          {links.map(([url, label]) => (
-            <a href={url}>{label}</a>
-          ))}
-        </nav>
-        <p>{l.footer.notice}</p>
-      </div>
-    </footer>
+    <Footer home={home} />
   </body>
 </html>

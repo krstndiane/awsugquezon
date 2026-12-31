@@ -13,9 +13,26 @@
     "privacy": "Privacy"
   },
   "footer": {
-    "notice": "AWS User Group Quezon is a volunteer community. AWS is a trademark of Amazon.com, Inc. or its affiliates.",
-    "privacyLink": "Privacy notice",
-    "contactLink": "Contact us"
+    "group": "AWS User Group",
+    "place": "Quezon",
+    "kind": "Volunteer community",
+    "text": "A volunteer cloud community for professionals and students in Quezon Province.",
+    "contact": "Contact us",
+    "soon": "Social media links: TBA",
+    "copyright": "© 2027 AWS User Group Quezon",
+    "notice": "AWS is a trademark of Amazon.com, Inc. or its affiliates.",
+    "columns": {
+      "navigation": "Navigation",
+      "community": "Community",
+      "resources": "Resources"
+    },
+    "links": {
+      "mission": "Our mission",
+      "welcome": "Who can join",
+      "kickoff": "Kickoff",
+      "philippines": "awsug.ph",
+      "privacy": "Privacy notice"
+    }
   },
   "actions": {
     "join": "Join",

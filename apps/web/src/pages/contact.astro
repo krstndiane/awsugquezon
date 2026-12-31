@@ -2,11 +2,8 @@
 import Layout from '../components/Layout.astro';
 import { pages } from '@cloud-quezon/content/pages';
 import { labels, fill } from '@cloud-quezon/content';
+import { contactEmail, socialLinks as links } from '../lib/social';
 const p = pages.contact;
-const contactEmail: string = import.meta.env.PUBLIC_CONTACT_EMAIL || labels.tba;
-const links = String(import.meta.env.PUBLIC_SOCIAL_LINKS || '')
-  .split(/[,\s]+/)
-  .filter((s) => URL.canParse(s) && s.startsWith('https://'));
 ---
 
 <Layout meta={p.meta}>

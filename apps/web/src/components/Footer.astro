@@ -1,0 +1,108 @@
+---
+import { labels as l } from '@cloud-quezon/content';
+import { pages } from '@cloud-quezon/content/pages';
+import { logo } from '../lib/logo';
+import { contactEmail, social, socialLinks } from '../lib/social';
+interface Props {
+  home?: boolean | undefined;
+}
+const { home } = Astro.props;
+const f = l.footer;
+/** On the home page these move the story; elsewhere they open it at that point. */
+const part = (id: string) => (home ? '#' : '/#') + id;
+const columns = [
+  [
+    f.columns.navigation,
+    [
+      [home ? '#hero' : '/', l.nav.home],
+      ['/events', l.nav.events],
+      ['/join', l.nav.join],
+      ['/contact', l.nav.contact],
+    ],
+  ],
+  [
+    f.columns.community,
+    [
+      [part('mission'), f.links.mission],
+      [part('welcome'), f.links.welcome],
+      ['/events/kickoff-2027', f.links.kickoff],
+    ],
+  ],
+  [
+    f.columns.resources,
+    [
+      [pages.home.philippines.url, f.links.philippines],
+      ['/privacy', f.links.privacy],
+    ],
+  ],
+] as const;
+---
+
+<footer id="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div>
+        <div class="foot-brand">
+          <img src={logo.badge} alt="" width="84" height="84" />
+          <div>
+            <p class="foot-name">
+              {f.group} <span>{f.place}</span>
+            </p>
+            <p>{f.kind}</p>
+          </div>
+        </div>
+        <p class="foot-text">{f.text}</p>
+        <h2>{f.contact}</h2>
+        <div>
+          {contactEmail === l.tba ? (
+            pages.contact.email.heading + ': ' + l.tba
+          ) : (
+            <a href={'mailto:' + contactEmail}>{contactEmail}</a>
+          )}
+        </div>
+        {!socialLinks.length && <div>{f.soon}</div>}
+        <div class="foot-social">
+          {social
+            .filter((s) => s.url || !socialLinks.length)
+            .map(({ name, url, path }) => {
+              const Tag = url ? 'a' : 'span';
+              return (
+                <Tag
+                  href={url}
+                  aria-label={url ? name : undefined}
+                  aria-hidden={url ? undefined : 'true'}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="currentcolor"
+                    fill-rule="evenodd"
+                    aria-hidden="true"
+                  >
+                    <path d={path} />
+                  </svg>
+                </Tag>
+              );
+            })}
+        </div>
+      </div>
+      <nav class="foot-columns" aria-label={f.columns.navigation}>
+        {columns.map(([heading, items]) => (
+          <div>
+            <h2>{heading}</h2>
+            <ul>
+              {items.map(([url, label]) => (
+                <li>
+                  <a href={url}>{label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </div>
+    <div class="foot-end">
+      <p>{f.copyright}</p>
+      <p>{f.notice}</p>
+    </div>
+  </div>
+</footer>

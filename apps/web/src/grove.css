@@ -389,18 +389,10 @@ html:not(.grove) #seed {
 .grove #grove-nav.ink {
   color: var(--navy);
 }
-.grove #foot {
-  position: fixed;
-  right: calc(var(--pad) + 44px);
-  padding: 0;
-  background: none;
-}
-.grove #foot .wrap {
-  width: auto;
-}
-.grove #foot p {
-  max-width: 52em;
-  margin: 0;
+/* The footer rises over the last scene once the story has ended. */
+#foot {
+  position: relative;
+  z-index: 6;
 }
 .grove #alt {
   position: absolute;
