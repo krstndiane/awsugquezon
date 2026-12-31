@@ -97,3 +97,12 @@ test('a closed event has its own text', () => {
   expect(pages.event.states.closed).toBeTruthy();
   expect(pages.join.kickoffClosed).toBeTruthy();
 });
+
+test('the Join page texts take the slots the website fills', () => {
+  const { timeNote, stepLabel, errorSummary, freeNote } = pages.join;
+  expect(placeholders(timeNote)).toEqual(['minutes']);
+  expect(placeholders(stepLabel)).toEqual(['step', 'total']);
+  expect(placeholders(errorSummary.many)).toEqual(['count']);
+  expect(placeholders(errorSummary.one)).toEqual([]);
+  expect(placeholders(freeNote)).toEqual([]);
+});

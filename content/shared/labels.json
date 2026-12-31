@@ -40,5 +40,6 @@
     "placesLoading": "Checking places left…",
     "placesUnavailable": "We can't show places left right now.",
     "closed": "Registration is closed."
-  }
+  },
+  "soundEffects": "Sound effects"
 }

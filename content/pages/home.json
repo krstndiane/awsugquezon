@@ -12,5 +12,20 @@
     "empty": "The next event is TBA.",
     "error": "We can't load the next event right now."
   },
-  "joinButton": "Join"
+  "joinButton": "Join",
+  "pictureAlt": "A cartoon ninja with a coconut head resting on the trunk of a palm tree.",
+  "mission": {
+    "heading": "Our mission",
+    "text": "To help people in Quezon Province learn about AWS, meet others who share the interest, and grow their cloud careers."
+  },
+  "plans": {
+    "heading": "What we plan",
+    "text": "We plan to hold 1 to 2 events a month."
+  },
+  "philippines": {
+    "heading": "AWS User Group Philippines",
+    "text": "Learn about the wider community in the Philippines.",
+    "linkLabel": "Visit awsug.ph",
+    "url": "https://awsug.ph"
+  }
 }
