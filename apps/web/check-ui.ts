@@ -1,4 +1,6 @@
-// Run with node check-ui.ts against dev:mock. Set BUILT=1 for dist with intercepted contract fixtures.
+// pnpm check:ui exercises dist with intercepted fixtures, then starts a mock dev server.
+import { pages } from '@cloud-quezon/content/pages';
+import { errors, labels, form } from '@cloud-quezon/content';
 import { chromium, expect } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import {
@@ -13,6 +15,10 @@ import { gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 const built = Boolean(process.env.BUILT);
 const baseURL = 'http://127.0.0.1:' + (process.env.WEB_PORT || 4399);
+const server =
+  process.env.MOCK_API === '1' && !built
+    ? await (await import('astro')).dev({ logLevel: 'silent' })
+    : undefined;
 const browser = await chromium.launch();
 const failures: string[] = [];
 const folder = '.local/screens';
@@ -39,6 +45,11 @@ try {
       const page = await context.newPage();
       page.on('pageerror', () => failures.push(path + ' browser exception'));
       let bytes = 0;
+      await page.addInitScript(() =>
+        document.addEventListener('securitypolicyviolation', (e) => {
+          if (e.blockedURI === 'eval') document.documentElement.dataset.cspEval = 'blocked';
+        }),
+      );
       if (built)
         await page.route('**/*', async (route) => {
           const pathname = new URL(route.request().url()).pathname;
@@ -72,6 +83,17 @@ try {
             headers: { 'Content-Security-Policy': "default-src 'self'" },
           });
         });
+      if (built && width === 360 && ['/confirm', '/seat'].includes(path)) {
+        await page.route(/\/(contract|src)\.[^/]+\.js$/, (route) => route.abort(), { times: 1 });
+        await page.goto(path + '#token=' + mockToken);
+        await expect(page.locator('#action')).toHaveText(labels.actions.retry);
+        await page.locator('#action').press('Enter');
+        await expect(page.locator('#action')).not.toHaveText(labels.actions.retry);
+        await expect(page.locator('#action')).toBeVisible();
+        assert.equal(new URL(page.url()).hash, '');
+        await page.goto('about:blank');
+        bytes = 0;
+      }
       const suffix = ['/confirm', '/seat'].includes(path)
         ? '#token=' + mockToken
         : path === '/admin'
@@ -88,6 +110,22 @@ try {
       if (path === '/join') await expect(page.locator('#submit')).toBeEnabled();
       if (path === '/events') await expect(page.locator('#places')).toContainText('37');
       const prefix = width + ' ' + path;
+      if (built) await expect(page.locator('html')).not.toHaveAttribute('data-csp-eval', 'blocked');
+      if (width === 360 && path === '/about') {
+        assert.ok(
+          await page
+            .locator('.team > div')
+            .evaluateAll(
+              (rows) =>
+                rows.length > 0 &&
+                rows.every(
+                  (r) =>
+                    r.querySelector('dd')!.getBoundingClientRect().top >=
+                    r.querySelector('dt')!.getBoundingClientRect().bottom,
+                ),
+            ),
+        );
+      }
       const result = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
@@ -99,6 +137,19 @@ try {
         path: folder + '/' + width + '-' + (path.slice(1).replaceAll('/', '-') || 'home') + '.png',
         fullPage: true,
       });
+      if (width === 360 && path === '/') {
+        await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+        assert.ok(
+          await page.locator('footer a').evaluateAll((links) =>
+            links.every((link) => {
+              const range = document.createRange();
+              range.selectNodeContents(link);
+              return range.getClientRects().length === 1;
+            }),
+          ),
+        );
+        await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+      }
       let tabs = 0;
       for (; tabs < 60; tabs++) {
         await page.keyboard.press('Tab');
@@ -144,21 +195,85 @@ try {
     await press('#submit');
     await expect(page.locator('#email-error')).not.toBeEmpty();
     await expect(page.locator('#email')).toHaveValue(mockJoinRequest.email);
+    const joinGate = Promise.withResolvers<void>();
+    await page.route(
+      '**/api/members',
+      async (route) => {
+        await joinGate.promise;
+        await route.fulfill({ status: 413, body: '' });
+      },
+      { times: 1 },
+    );
+    await press('#submit');
+    await expect(page.locator('#progress')).toHaveText(form.submitting);
+    joinGate.resolve();
+    await expect(page.locator('#problem')).toHaveText(pages.join.error);
+    await page.route(
+      '**/api/members',
+      (route) =>
+        route.fulfill({
+          status: 400,
+          json: {
+            error: {
+              code: 'VALIDATION_FAILED',
+              message: 'invalid',
+              fields: { website: 'invalid' },
+            },
+          },
+        }),
+      { times: 1 },
+    );
+    await press('#submit');
+    await expect(page.locator('#problem')).toHaveText(pages.join.error);
     await scenario('accepted');
     await press('#submit');
     await expect(page.locator('#success')).toBeVisible();
     await scenario('full');
     await page.goto('/events/kickoff-2027');
     await expect(page.locator('#registerLink')).toContainText('waiting');
+    await scenario('closed');
+    for (const [url, text] of [
+      ['/events', labels.event.closed],
+      ['/events/kickoff-2027', pages.event.states.closed],
+      ['/join', pages.join.kickoffClosed],
+    ] as const) {
+      await page.goto(url);
+      await expect(page.locator('#places')).toHaveText(text);
+    }
+    await scenario('detailsDecided');
+    await page.goto('/events');
+    await expect(page.locator('#time')).toHaveText('1:00 PM');
+    await scenario('serverError');
+    await page.goto('/events/kickoff-2027');
+    for (const selector of ['#venue', '#time'])
+      await expect(page.locator(selector)).toHaveText(pages.event.states.error);
     await scenario('waitingList');
     await page.goto('/confirm#token=' + mockToken);
     await expect(page.locator('#action')).toBeVisible();
     assert.equal(new URL(page.url()).hash, '');
+    await page.reload();
+    await expect(page.locator('#action')).toBeVisible();
     await press('#action');
     await expect(page.locator('h1')).toContainText('waiting');
+    await page.goto('/about');
+    await page.goBack();
+    await expect(page.locator('#action')).toBeVisible();
+    await scenario('alreadyConfirmed');
+    await press('#action');
+    await expect(page.locator('h1')).toHaveText(pages.confirm.alreadyConfirmed.heading);
+    await scenario('waitingList');
     await page.goto('/seat#token=' + mockToken);
     await expect(page.locator('#action')).toBeVisible();
     assert.equal(new URL(page.url()).hash, '');
+    await page.reload();
+    await expect(page.locator('#action')).toBeVisible();
+    await page.route('**/api/registrations/cancel', (route) => route.abort(), { times: 1 });
+    await press('#action');
+    await press('dialog button[value=yes]');
+    await expect(page.locator('h1')).toHaveText(pages.seat.cancel.error);
+    await expect(page.locator('#info')).toHaveText(errors.network);
+    await press('#action');
+    await expect(page.locator('h1')).toHaveText(pages.seat.waiting.heading);
     await press('#action');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
@@ -166,10 +281,34 @@ try {
     await scenario('linkExpired');
     await page.goto('/seat#token=' + mockToken);
     await expect(page.locator('h1')).toContainText('expired');
+    await page.reload();
+    await expect(page.locator('h1')).toHaveText(pages.seat.invalid.heading);
+    await page.goto('/confirm');
+    await expect(page.locator('#action')).toBeVisible();
+    await scenario('linkInvalid');
+    await press('#action');
+    await expect(page.locator('h1')).toHaveText(pages.confirm.invalid.heading);
+    await page.reload();
+    await expect(page.locator('h1')).toHaveText(pages.confirm.invalid.heading);
     await scenario('open');
+    const memberGate = Promise.withResolvers<void>();
+    await page.route(
+      /\/api\/admin\/members\??$/,
+      async (route) => {
+        await memberGate.promise;
+        await route.fulfill({
+          json: { ...mockResponses.listMembers.empty.body, nextCursor: 'next' },
+        });
+      },
+      { times: 1 },
+    );
     await page.goto('/admin');
     await press('#in');
+    await expect(page.locator('#status')).toHaveText(pages.admin.members.loading);
+    memberGate.resolve();
+    await expect(page.locator('summary')).toHaveCount(1);
     await expect(page.locator('#lists')).toBeVisible();
+    await expect(page.locator('#membersHeading')).toBeFocused();
     await expect(page.locator('#csv')).toBeHidden();
     await page.goto('/admin?as=lead');
     await press('#in');
@@ -186,12 +325,15 @@ try {
     const download = page.waitForEvent('download');
     await press('#csv');
     assert.equal((await download).suggestedFilename(), 'members.csv');
+    await expect(page.locator('#csv')).toBeFocused();
     await page.locator('summary').first().press('Enter');
     await page.locator('details button').first().press('Enter');
     await press('dialog button[value=yes]');
     await expect(page.locator('#status')).toContainText('deleted');
+    await expect(page.locator('#status')).toBeFocused();
   }
   assert.deepEqual(failures, []);
 } finally {
   await browser.close();
+  await server?.stop();
 }
