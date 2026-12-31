@@ -1,7 +1,7 @@
 import { TransactionCanceledException } from '@aws-sdk/client-dynamodb';
 import { joinRequestSchema } from '@cloud-quezon/contract';
 import { mockJoinRequest } from '@cloud-quezon/contract/mocks';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { confirm, deleteMember, join } from '../src/domain/membership.ts';
 import { joinMinimumMs } from '../src/functions/join.ts';
 import { expectSameTimes } from './times.ts';
@@ -25,6 +25,16 @@ const api = useApi({
 });
 
 const emailOf = (kind: string, i: number) => `${kind}${i}@example.com`;
+
+// The first burst in a new process takes up to twice as long, for every kind of address, and its times
+// vary too much to compare. So one burst of the same size goes first and is not counted.
+beforeAll(async () => {
+  await Promise.all(
+    Array.from({ length: kinds.length * perKind }, (_, i) =>
+      api.join({ email: `warm-up${i}@example.com` }),
+    ),
+  );
+});
 
 beforeEach(async () => {
   mailer = 'works';
