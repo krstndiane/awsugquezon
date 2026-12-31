@@ -23,6 +23,6 @@ try {
   if (!(await runMaintenance(clients, stage, action, console.log))) process.exitCode = 1;
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
-  console.error(`${action} is NOT confirmed. Some parts may have changed.`);
+  console.error(`${action} is NOT confirmed.`);
   process.exitCode = 1;
 }

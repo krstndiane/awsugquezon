@@ -90,7 +90,8 @@ async function findTargets({ lambda, events }: MaintenanceClients, stage: StageN
 
 /**
  * Stops or reopens the whole API and the cleanup schedule of one stage, or only reads their state.
- * Any failure ends it with an error. Running it again is safe. Returns whether the state is clear:
+ * Any failure ends it with an error that says whether something may have changed. Running it again
+ * is safe. Returns whether the state is clear:
  * after `stop` and `reopen` always true, after `status` false if only some parts are stopped.
  */
 export async function runMaintenance(
@@ -100,20 +101,23 @@ export async function runMaintenance(
   print: (line: string) => void,
 ): Promise<boolean> {
   const { lambda, events } = clients;
+  let mayHaveChanged = false;
+  const consequence = () =>
+    mayHaveChanged ? 'Some parts may have changed.' : 'Nothing was changed.';
   /** Names the step that failed, because AWS messages often do not. */
   const step = async <T>(what: string, work: () => Promise<T>): Promise<T> => {
     try {
       return await work();
     } catch (error) {
       const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-      throw new Error(`Failed to ${what}. ${reason}`, { cause: error });
+      throw new Error(`Failed to ${what}. ${reason}\n${consequence()}`, { cause: error });
     }
   };
 
-  const { functions, rule } = await step('find everything, so nothing was changed', () =>
-    findTargets(clients, stage),
-  );
+  const { functions, rule } = await step('find everything', () => findTargets(clients, stage));
 
+  // Also after an error, because AWS may have made a change without being able to say so.
+  mayHaveChanged = action !== 'status';
   // The schedule is off whenever the functions are being changed.
   if (action === 'stop') {
     await step('disable the cleanup schedule', () =>
@@ -167,7 +171,9 @@ export async function runMaintenance(
   const wanted = action === 'stop' ? 'stopped' : 'open';
   if (!all(wanted)) {
     const wrong = states.filter(({ state }) => state !== wanted).map(({ part }) => part);
-    throw new Error(`Not confirmed as ${wanted}: ${wrong.join(', ')}. Run ${action} again.`);
+    throw new Error(
+      `Not confirmed as ${wanted}: ${wrong.join(', ')}. Run ${action} again.\n${consequence()}`,
+    );
   }
   print(
     action === 'stop'

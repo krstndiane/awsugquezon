@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { EventBridgeClient } from '@aws-sdk/client-eventbridge';
 import { LambdaClient } from '@aws-sdk/client-lambda';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { infraDirectory, offlineEnvironment } from '../scripts/environment.ts';
 import { runMaintenance, type MaintenanceAction } from './maintenance.ts';
 
@@ -117,7 +117,7 @@ function imitateAws() {
   const isStopped = () =>
     account.ruleStates.get('preview-rule-x1') === 'DISABLED' &&
     names.every((name) => account.limits.get(`preview-${name}-x1`) === 0);
-  return { account, run, lines, changes, isStopped };
+  return { account, answer, run, lines, changes, isStopped };
 }
 
 test('stop stops the schedule and all eight functions of one stage, and confirms it', async () => {
@@ -172,7 +172,12 @@ describe.each(['stop', 'reopen', 'status'] as const)('%s', (action) => {
       if (action === 'reopen') await aws.run('stop');
       aws.lines.length = 0;
       aws.account.failAt = aws.account.calls.length + call;
-      await expect(aws.run(action), `call ${call}`).rejects.toThrow('made-up failure');
+      const before = aws.changes().length;
+      const error: unknown = await aws.run(action).catch((reason: unknown) => reason);
+      expect(String(error), `call ${call}`).toContain('made-up failure');
+      const tried = aws.changes().length > before;
+      expect(String(error).includes('Some parts may have changed.'), `call ${call}`).toBe(tried);
+      expect(String(error).includes('Nothing was changed.'), `call ${call}`).toBe(!tried);
       expect(aws.account.calls, `call ${call}`).toHaveLength(aws.account.failAt);
       expect(aws.lines).toEqual([]);
     }
@@ -248,4 +253,78 @@ test('the script refuses missing, unknown and extra arguments before using AWS',
     expect(status, args.join()).toBe(1);
     expect(stderr).toContain('Usage:');
   }
+});
+
+describe('the script', () => {
+  const exitCode = process.exitCode;
+  const { argv } = process;
+  afterEach(() => {
+    process.exitCode = exitCode;
+    process.argv = argv;
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  /** Runs the script in this process with the imitated account. Nothing can be sent. */
+  async function runScript(aws: ReturnType<typeof imitateAws>, action: MaintenanceAction) {
+    const printed: string[] = [];
+    vi.resetModules();
+    const { LambdaClient: Lambda } = await import('@aws-sdk/client-lambda');
+    const { EventBridgeClient: EventBridge } = await import('@aws-sdk/client-eventbridge');
+    const send = (command: { constructor: { name: string }; input: object }) =>
+      Promise.resolve().then(() => aws.answer(command.constructor.name, command.input as Input));
+    vi.spyOn(Lambda.prototype, 'send').mockImplementation(send as never);
+    vi.spyOn(EventBridge.prototype, 'send').mockImplementation(send as never);
+    for (const stream of ['log', 'error'] as const) {
+      vi.spyOn(console, stream).mockImplementation((line) => printed.push(String(line)));
+    }
+    process.argv = [process.execPath, 'maintenance.ts', 'preview', action];
+    process.exitCode = undefined;
+    await import('../scripts/maintenance.ts');
+    return { code: process.exitCode as number | undefined, output: printed.join('\n') };
+  }
+
+  test('exits with 0 after a confirmed stop and a clear status', async () => {
+    const aws = imitateAws();
+    const stop = await runScript(aws, 'stop');
+    expect(stop.code).toBeUndefined();
+    expect(stop.output).toContain('Confirmed: preview is stopped.');
+    expect((await runScript(aws, 'status')).code).toBeUndefined();
+  });
+
+  test('exits with 1 if stop fails halfway, and says that parts may have changed', async () => {
+    const aws = imitateAws();
+    aws.account.ignored = 'PutFunctionConcurrencyCommand preview-seat-x1';
+    const { code, output } = await runScript(aws, 'stop');
+    expect(code).toBe(1);
+    expect(output).toContain('stop is NOT confirmed.');
+    expect(output).toContain('Some parts may have changed.');
+    expect(output).not.toContain('Nothing was changed.');
+  });
+
+  test('exits with 1 if only some parts are stopped', async () => {
+    const aws = imitateAws();
+    aws.account.limits.set('preview-seat-x1', 0);
+    const { code, output } = await runScript(aws, 'status');
+    expect(code).toBe(1);
+    expect(output).toContain('preview is only partly stopped.');
+  });
+
+  test('without credentials, exits with 1 and says only that nothing was changed', () => {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      ['scripts/maintenance.ts', 'preview', 'stop'],
+      {
+        cwd: infraDirectory,
+        // No credentials can be found, so the AWS client fails before it sends anything.
+        env: offlineEnvironment(process.env, '/var/empty'),
+        encoding: 'utf8',
+      },
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('CredentialsProviderError');
+    expect(stderr).toContain('stop is NOT confirmed.');
+    expect(stderr).toContain('Nothing was changed.');
+    expect(stdout + stderr).not.toContain('may have changed');
+  });
 });

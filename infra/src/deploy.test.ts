@@ -16,6 +16,7 @@ const imitatedPnpm = `#!${process.execPath}
 const { appendFileSync, writeFileSync } = require('node:fs');
 const args = process.argv.slice(2);
 appendFileSync(process.env.CALLS, args.join(' ') + '\\n');
+if (args.includes('build')) writeFileSync(process.env.CALLS + '-build', JSON.stringify(process.env));
 if (args[1] === 'cdk') {
   const id = args[3];
   for (const address of process.env.SHOWN.split(',')) {
@@ -56,6 +57,9 @@ function deploy(settings: Record<string, string>) {
   return {
     status,
     output: stdout + stderr,
+    buildEnvironment: existsSync(`${calls}-build`)
+      ? (JSON.parse(readFileSync(`${calls}-build`, 'utf8')) as Record<string, string>)
+      : {},
     calls: existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : [],
   };
 }
@@ -132,4 +136,17 @@ test('outside GitHub Actions, the person deploying sees the changes first', () =
 test('unknown output lines are hidden', () => {
   expect(publicPart('Something went wrong for someone')).toBeUndefined();
   expect(publicPart('[Error] Set SITE_DOMAIN before deploying.')).toBe('Set SITE_DOMAIN');
+});
+
+test('the web build gets neither the recipients nor the alert address', () => {
+  const { status, output, buildEnvironment } = deploy({
+    PREVIEW_RECIPIENTS: kept,
+    ALERT_EMAIL: 'alerts@example.com',
+    SHOWN: former,
+  });
+  expect(status, output).toBe(0);
+  // Shows that this really is the environment of the web build.
+  expect(buildEnvironment.PUBLIC_COGNITO_CLIENT_ID).toBe('client');
+  expect(buildEnvironment).not.toHaveProperty('PREVIEW_RECIPIENTS');
+  expect(buildEnvironment).not.toHaveProperty('ALERT_EMAIL');
 });

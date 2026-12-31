@@ -189,7 +189,18 @@ If a stack shows `UPDATE_ROLLBACK_FAILED`, open CloudShell as in "Prepare the ac
 
 Release 1 has no way to recover data yourself. Stop the stage, change nothing else and get technical help. Nothing here has been tried in a real account.
 
-1. **Stop the stage.** Open CloudShell in Singapore, install the tools as in "Prepare the account" above, stay in `/tmp/site` and run this, with `preview` instead if that is the damaged stage:
+1. **Stop the stage.** Open CloudShell in Singapore and install the tools:
+
+   ```bash
+   npm install --prefix /tmp/tools node@26 pnpm@10.34.7
+   export PATH=/tmp/tools/node_modules/.bin:$PATH
+   git clone https://github.com/krstndiane/awsugquezon.git /tmp/site
+   cd /tmp/site && pnpm install --frozen-lockfile
+   ```
+
+   Run the script from the deployed version: if the stage does not run the newest `main`, for example after a rollback, first run `git checkout` with the commit in the name of its last successful Deploy run, then `pnpm install --frozen-lockfile` again.
+
+   Then run this, with `preview` instead if that is the damaged stage:
 
    ```bash
    pnpm --filter @cloud-quezon/infra run maintenance production stop
@@ -204,6 +215,7 @@ Release 1 has no way to recover data yourself. Stop the stage, change nothing el
 For the person who helps:
 
 - A restore always creates [a new table](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html). It never changes the existing one.
+- Before production uses a restored table, turn on point-in-time recovery, deletion protection and TTL (attribute `expiresAt`) on it. AWS says that a restore [does not bring back the TTL and recovery settings](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_RestoreTableToPointInTime.html). Check deletion protection too.
 - Deletions made after the restore point must be repeated in the restored data, because those people asked to be removed.
 
 Cognito accounts have no backup. Production has deletion protection; if accounts are lost, create them again. The website needs no backup, because it is rebuilt from Git.
