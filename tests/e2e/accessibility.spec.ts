@@ -1,7 +1,7 @@
 /** WCAG 2.1 AA checks for every page and for the states people reach on them. */
 import AxeBuilder from '@axe-core/playwright';
 import { mockResponses } from '@cloud-quezon/contract/mocks';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { joinAndConfirm, joinAndGetToken, reset, setClock } from '../support/api.ts';
 import {
   answerWith,
@@ -12,8 +12,10 @@ import {
   headingNamed,
   joinInBrowser,
   labels,
+  memberEntry,
   openAdmin,
   openLink,
+  openMember,
   pages,
   seen,
   sitePages,
@@ -105,9 +107,12 @@ test('accessibility: organizer page with members, and the delete question', asyn
   const { admin } = pages;
   const { person } = await joinAndConfirm();
   await openAdmin(page, 'lead');
-  await expect(seen(page, person.email)).toBeVisible();
+  await expect(memberEntry(page, person.fullName)).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: admin.delete.button }).first().click();
+  const entry = await openMember(page, person.fullName);
+  await expect(entry.getByText(person.email)).toBeVisible();
+  await expectAccessible(page);
+  await entry.getByRole('button', { name: admin.delete.button }).click();
   await expect(seen(page, admin.delete.heading)).toBeVisible();
   await expectAccessible(page);
 });
@@ -201,20 +206,78 @@ for (const { path } of sitePages) {
   });
 }
 
-test('keyboard: the skip link comes first and leads to the main content', async ({
+/** Presses Tab until `goal` has the focus. */
+async function tabTo(page: Page, key: string, goal: Locator, limit = 60): Promise<void> {
+  for (let press = 0; press < limit; press += 1) {
+    await page.keyboard.press(key);
+    if (await goal.evaluate((element) => element === document.activeElement)) return;
+  }
+  throw new Error(`The keyboard does not reach ${String(goal)}`);
+}
+
+// The home page has no header, because its first screen shows only four things (brief, section 1).
+for (const path of [...sitePages.map((page) => page.path), '/no-such-page']) {
+  if (path === '/') continue;
+  test(`keyboard: ${path} starts with a skip link to the main content`, async ({
+    page,
+    browserName,
+  }) => {
+    const key = tabKey(browserName);
+    await page.goto(path);
+    await expect(page.getByRole('banner')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    // A page may move the focus to its result by itself, so go back to the top first.
+    await page.evaluate(() => {
+      document.body.tabIndex = -1;
+      document.body.focus();
+      document.body.removeAttribute('tabindex');
+    });
+    await page.keyboard.press(key);
+    const skip = page.getByRole('link', { name: labels.skipToContent });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    // Using it must pass the menu: the next stop is in the main content, or after it when the
+    // main content has nothing to stop at.
+    await page.keyboard.press(key);
+    const { inHeader, focused } = await page.evaluate(() => ({
+      inHeader: Boolean(document.activeElement?.closest('header, nav:not(footer nav)')),
+      focused: document.activeElement !== document.body,
+    }));
+    expect(focused).toBe(true);
+    expect(inHeader, 'the focus is still in the menu').toBe(false);
+  });
+}
+
+test('keyboard: the first Tab stop on the home page is in the main content', async ({
   page,
   browserName,
 }) => {
   await page.goto('/');
   await page.keyboard.press(tabKey(browserName));
-  const skip = page.getByRole('link', { name: labels.skipToContent });
-  await expect(skip).toBeFocused();
-  await expect(skip).toBeInViewport();
-  const target = (await skip.getAttribute('href'))!;
-  expect(target).toMatch(/^#./);
-  await expect(
-    page.getByRole('main').and(page.locator(target)).or(page.getByRole('main').locator(target)),
-  ).toHaveCount(1);
+  await expect(page.getByRole('main').locator(':focus')).toHaveCount(1);
+});
+
+test('keyboard: a member entry can be opened and its Delete button used', async ({
+  page,
+  browserName,
+}) => {
+  const { admin } = pages;
+  const { person } = await joinAndConfirm();
+  await openAdmin(page, 'technical');
+  const entry = memberEntry(page, person.fullName);
+  await expect(entry).toBeVisible();
+  await tabTo(page, tabKey(browserName), entry.locator('summary'));
+  await page.keyboard.press('Enter');
+  await expect(entry.getByText(person.email)).toBeVisible();
+  await tabTo(
+    page,
+    tabKey(browserName),
+    entry.getByRole('button', { name: admin.delete.button }),
+    3,
+  );
+  await page.keyboard.press('Enter');
+  await expect(seen(page, admin.delete.heading)).toBeVisible();
 });
 
 test('keyboard: every field and the button of the join form can be reached and used', async ({

@@ -14,7 +14,7 @@
     "typecheck": "tsc && pnpm -r --if-present run typecheck",
     "test": "vitest run",
     "test:e2e": "pnpm --filter @cloud-quezon/tests run test:e2e",
-    "test:e2e:install": "pnpm --filter @cloud-quezon/tests exec playwright install chromium",
+    "test:e2e:install": "pnpm --filter @cloud-quezon/tests exec playwright install chromium webkit",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

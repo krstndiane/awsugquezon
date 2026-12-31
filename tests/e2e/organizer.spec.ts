@@ -18,8 +18,10 @@ import {
   errors,
   firewallBlock,
   headingNamed,
+  memberEntry,
   openAdmin,
   openAdminWithoutRole,
+  openMember,
   pages,
   seen,
 } from '../support/pages.ts';
@@ -60,7 +62,10 @@ test('organizer journey: read the members, filter them and read the seat list', 
   await openAdmin(page, 'organizer');
 
   for (const { person } of [seated, waiting, pending]) {
-    await expect(seen(page, person.email)).toBeVisible();
+    const entry = await openMember(page, person.fullName);
+    for (const text of [person.email, person.organization, 'Lucena City']) {
+      await expect(entry.getByText(text)).toBeVisible();
+    }
   }
   const count = fill(admin.seats.count, { placesTaken: 1, limit: 1 });
   await expect(headingNamed(page, admin.seats.heading)).toBeVisible();
@@ -71,23 +76,23 @@ test('organizer journey: read the members, filter them and read the seat list', 
     .selectOption({ label: admin.members.statuses.PENDING });
   await button(page, admin.filters.apply).click();
   await expect(page.getByRole('button', { name: admin.filters.clear })).toBeVisible();
-  // The seated person stays in the seat list, so look for something only the member list shows.
-  await expect(page.getByText(pending.person.email)).toBeVisible();
-  await expect(page.getByText(seated.person.email)).toHaveCount(1);
+  await expect(memberEntry(page, seated.person.fullName)).toHaveCount(0);
+  await expect(memberEntry(page, waiting.person.fullName)).toHaveCount(0);
+  await expect(memberEntry(page, pending.person.fullName)).toBeVisible();
 
   await button(page, admin.filters.clear).click();
-  await expect(page.getByText(seated.person.email)).toHaveCount(2);
+  await expect(memberEntry(page, seated.person.fullName)).toBeVisible();
 });
 
 test('the date filter uses Philippine days, and no match says so', async ({ page }) => {
   await setClock('2027-01-09T16:01:00.000Z'); // January 10 in the Philippines
   const person = await join({ attendKickoff: false });
   await openAdmin(page, 'organizer');
-  await expect(seen(page, person.email)).toBeVisible();
+  await expect(memberEntry(page, person.fullName)).toBeVisible();
   await page.getByLabel(admin.filters.to).fill('2027-01-09');
   await button(page, admin.filters.apply).click();
   await expect(seen(page, admin.members.noResults)).toBeVisible();
-  await expect(page.getByText(person.email)).toHaveCount(0);
+  await expect(memberEntry(page, person.fullName)).toHaveCount(0);
 });
 
 test('paging forward and back shows every member', async ({ page }) => {
@@ -97,30 +102,41 @@ test('paging forward and back shows every member', async ({ page }) => {
     20,
     join,
   );
-  const newestFirst = (await allMembers()).map(({ email }) => email);
+  const members = (await allMembers()).map(({ fullName }) => fullName);
+  expect(new Set(members).size).toBe(101);
   await openAdmin(page, 'organizer');
-  await expect(page.getByText(newestFirst[0]!)).toBeVisible();
-  const next = button(page, admin.paging.next);
-  for (
-    let turn = 0;
-    turn < 101 && (await page.getByText(newestFirst.at(-1)!).count()) === 0;
-    turn += 1
-  ) {
-    const before = await page.locator('main').innerText();
-    await next.click();
-    await expect.poll(() => page.locator('main').innerText()).not.toBe(before);
-    await expect(seen(page, admin.members.loading)).toHaveCount(0);
+  const summaries = page.locator('main details summary');
+  /** The names on this page, in order. "Filters" may be a closed box too, but is not a member. */
+  const shown = async () => {
+    const texts = await summaries.allInnerTexts();
+    return texts.flatMap((text) => /Sinag Halimbawa \d+/.exec(text)?.[0] ?? []);
+  };
+  await expect(memberEntry(page, members[0]!)).toBeVisible();
+  const first = await shown();
+  const seenNames = [...first];
+  while (seenNames.length < members.length) {
+    const upcoming = members[seenNames.length]!;
+    await button(page, admin.paging.next).click();
+    await expect(memberEntry(page, upcoming)).toBeVisible();
+    seenNames.push(...(await shown()));
   }
-  await expect(page.getByText(newestFirst.at(-1)!)).toBeVisible();
-  await expect(page.getByText(newestFirst[0]!)).toHaveCount(0);
+  expect(seenNames).toEqual(members);
+  await expect(page.getByRole('button', { name: admin.paging.next, disabled: false })).toHaveCount(
+    0,
+  );
+
+  const back = members[seenNames.length - (await shown()).length - 1]!;
   await button(page, admin.paging.previous).click();
-  await expect(page.getByText(newestFirst.at(-1)!)).toHaveCount(0);
+  await expect(memberEntry(page, back)).toBeVisible();
+  await expect(memberEntry(page, members.at(-1)!)).toHaveCount(0);
 });
 
 test('a role that may not export or delete does not see those buttons', async ({ page }) => {
   const { person } = await joinAndConfirm();
   await openAdmin(page, 'organizer');
-  await expect(seen(page, person.email)).toBeVisible();
+  // Opened, because a closed entry would hide the Delete button from everyone.
+  const entry = await openMember(page, person.fullName);
+  await expect(entry.getByText(person.email)).toBeVisible();
   await expect(button(page, admin.export.button)).toHaveCount(0);
   await expect(page.getByRole('button', { name: admin.delete.button })).toHaveCount(0);
 });
@@ -145,14 +161,9 @@ test('technical deletes a member after confirming, and the seat goes to the next
   const leaving = await joinAndConfirm({ fullName: 'Amihan Peñaflor' });
   const next = await joinAndConfirm();
   await openAdmin(page, 'technical');
-  // The smallest box around this person's email that also has a Delete button: a row or a card.
-  const entry = page
-    .locator('tr, li, article, [role="row"], [role="listitem"]')
-    .filter({ hasText: leaving.person.email })
-    .filter({ has: page.getByRole('button', { name: admin.delete.button }) })
-    .last();
-  const remove = entry.getByRole('button', { name: admin.delete.button });
-  await remove.click();
+  const entry = await openMember(page, 'Amihan Peñaflor');
+  await expect(entry.getByText(leaving.person.email)).toBeVisible();
+  await entry.getByRole('button', { name: admin.delete.button }).click();
   await expect(seen(page, admin.delete.heading)).toBeVisible();
   await expect(seen(page, fill(admin.delete.text, { fullName: 'Amihan Peñaflor' }))).toBeVisible();
   expect(await allMembers()).toHaveLength(2);

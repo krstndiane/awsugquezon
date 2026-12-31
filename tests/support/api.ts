@@ -13,9 +13,9 @@ import {
   type RouteName,
   type Seat,
 } from '@cloud-quezon/contract';
-import { apiOrigin } from './env.ts';
 import { linkFrom, tokenFrom, waitForMail } from './mail.ts';
 import { joinRequest } from './people.ts';
+import { target } from './target.ts';
 
 export const eventId = 'kickoff-2027';
 
@@ -51,7 +51,7 @@ export async function request(
 ): Promise<Reply> {
   const body =
     options.rawBody ?? (options.body === undefined ? null : JSON.stringify(options.body));
-  const response = await fetch(apiOrigin + path, {
+  const response = await fetch(target.apiOrigin + path, {
     method,
     body,
     headers: {

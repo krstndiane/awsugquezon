@@ -152,6 +152,21 @@ export function recordChanges(page: Page): string[] {
 
 // --- Organizers ---
 
+/** A member in the list: closed, it shows the name and status; opened, everything else. */
+export const memberEntry = (page: Page, fullName: string) => {
+  // "Halimbawa 1" must not find "Halimbawa 10".
+  const name = new RegExp(`${fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`);
+  return page.locator('details').filter({ has: page.locator('summary', { hasText: name }) });
+};
+
+/** Opens a member's entry with a click, as a person would, and returns it. */
+export async function openMember(page: Page, fullName: string): Promise<Locator> {
+  const entry = memberEntry(page, fullName);
+  await entry.locator('summary').click();
+  await expect(entry).toHaveAttribute('open');
+  return entry;
+}
+
 export async function openAdmin(page: Page, role: Role): Promise<void> {
   await page.goto(`/admin?as=${role}`);
   await button(page, pages.admin.signedOut.button).click();

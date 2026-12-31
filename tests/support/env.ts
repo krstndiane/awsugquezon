@@ -36,4 +36,6 @@ export const serverEnv: Record<string, string> = {
   PUBLIC_SITE_ORIGIN: siteOrigin,
   MAIL_FROM: 'hello@example.org',
   CONTACT_EMAIL: 'TBA',
+  // Sign-ups wait 1.5 seconds in production. Only integration/answer-time.test.ts needs that.
+  JOIN_MINIMUM_MS: '0',
 };

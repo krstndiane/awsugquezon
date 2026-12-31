@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EmailName } from '@cloud-quezon/content/emails';
-import { mailDir } from './env.ts';
+import { target } from './target.ts';
 
 export interface Mail {
   to: string;
@@ -13,10 +13,12 @@ export interface Mail {
 
 /** Every saved email, in sending order. */
 export async function allMail(): Promise<Mail[]> {
-  const names = await readdir(mailDir).catch(() => [] as string[]);
+  const names = await readdir(target.mailDir).catch(() => [] as string[]);
   const files = names.filter((name) => name.endsWith('.json')).sort();
   return Promise.all(
-    files.map(async (name) => JSON.parse(await readFile(join(mailDir, name), 'utf8')) as Mail),
+    files.map(
+      async (name) => JSON.parse(await readFile(join(target.mailDir, name), 'utf8')) as Mail,
+    ),
   );
 }
 

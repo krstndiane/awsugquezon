@@ -28,7 +28,6 @@ button, .button { background: #7a4a26; color: #fff; border: 0; padding: 12px 20p
 input, select { font: inherit; max-width: 100%; }
 fieldset { margin: 16px 0; min-width: 0; }
 .first { min-height: 120vh; }
-.scroll { overflow-x: auto; }
 .trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .error { color: #9b1c1c; }
 [hidden] { display: none; }
@@ -39,11 +38,18 @@ ${
 }
 .skip:not(:focus) { position: absolute; left: -999px; }
 ${broken('low-contrast') ? 'main p { color: #ff9900; }' : ''}
+${broken('admin-low-contrast') ? 'details p { color: #ff9900; }' : ''}
 ${broken('too-wide') ? 'main { min-width: 500px; }' : ''}
 ${broken('ignores-reduced-motion') ? '@keyframes float { to { transform: translateY(9px); } } h1 { animation: float 2s infinite; }' : ''}
 `;
 
-const layout = (title: string, body: string, script = true) => `<!doctype html>
+const skipLink = `<a class="skip" href="${broken('skip-link-broken') ? '#top' : '#main'}">${labels.skipToContent}</a>`;
+const header = `<header>${broken('skip-link-late') ? '' : skipLink}<nav aria-label="Main">
+<a href="/">${labels.nav.home}</a><a href="/about">${labels.nav.about}</a>
+<a href="/events">${labels.nav.events}</a><a href="/contact">${labels.nav.contact}</a>
+</nav>${broken('skip-link-late') ? skipLink : ''}</header>`;
+
+const layout = (title: string, body: string, script = true, top = header) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -55,13 +61,11 @@ ${script ? '<script type="module" src="/site.js"></script>' : ''}
 ${broken('inline-script') ? '<script>window.inline = true;</script>' : ''}
 </head>
 <body>
-<a class="skip" href="#main">${labels.skipToContent}</a>
-<header><nav aria-label="Main">
-<a href="/">${labels.nav.home}</a><a href="/about">${labels.nav.about}</a>
-<a href="/events">${labels.nav.events}</a><a href="/contact">${labels.nav.contact}</a>
-</nav></header>
+${top}
 <main id="main" tabindex="-1">${body}</main>
-<footer><p>${escape(labels.footer.notice)}</p><a href="/privacy">${labels.footer.privacyLink}</a></footer>
+<footer><p>${escape(labels.footer.notice)}</p>
+<a href="/about">${labels.nav.about}</a><a href="/events">${labels.nav.events}</a>
+<a href="/contact">${labels.nav.contact}</a><a href="/privacy">${labels.footer.privacyLink}</a></footer>
 </body>
 </html>`;
 
@@ -129,6 +133,8 @@ const routes: Record<string, string> = {
 <h2>${pages.home.nextEvent.heading}</h2><p>${pages.home.nextEvent.name}, ${pages.home.nextEvent.date}</p>
 ${broken('crowded-home') ? '<h2>Our sponsors</h2>' : ''}
 <a class="button" href="/join">${pages.home.joinButton}</a></div>`,
+    true,
+    broken('home-has-menu') ? header : '',
   ),
   '/about': layout(
     about.meta.title,

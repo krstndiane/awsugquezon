@@ -61,10 +61,11 @@ let audit: { time: string; id: string; action: string; target: string }[] = [];
 let limit = 120;
 let placesTaken = 0;
 let status: 'OPEN' | 'CLOSED' = 'OPEN';
-let clock: number | null = null;
+/** How far the API's time is from real time. It runs on after it is set. */
+let clockOffset = 0;
 let sequence = 0;
 
-const now = () => clock ?? Date.now();
+const now = () => Date.now() + clockOffset;
 const nowText = () => new Date(now()).toISOString();
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 const pause = () => new Promise((resolve) => setTimeout(resolve, 2));
@@ -121,7 +122,22 @@ function useToken(raw: unknown, purpose: Token['purpose']): Member {
   return member;
 }
 
+const joinMinimum = Number(process.env.JOIN_MINIMUM_MS || 1500);
+
+/** Hides behind a fixed time how long the work took, and so whether the address was known. */
 async function joinMember(body: ValidJoinRequest) {
+  const isNew = !locks.has(hash(normalizeEmail(body.email)));
+  const wait = new Promise((resolve) => setTimeout(resolve, joinMinimum));
+  if (broken('unknown-town') && body.municipality === 'unisan') {
+    throw new Failure('VALIDATION_FAILED', { municipality: 'invalid' });
+  }
+  const answer = await saveMember(body);
+  if (!broken('no-minimum')) await wait;
+  if (broken('slow-for-new') && isNew) await new Promise((resolve) => setTimeout(resolve, 80));
+  return answer;
+}
+
+async function saveMember(body: ValidJoinRequest) {
   const { website, privacyConsent, ...details } = body;
   void privacyConsent;
   const answer = { message: 'Check your email.' };
@@ -133,14 +149,13 @@ async function joinMember(body: ValidJoinRequest) {
     await send('alreadyRegistered', known);
     return broken('reveals-members') ? { message: 'You are already a member.' } : answer;
   }
-  if (broken('slow-for-new') && !known) await new Promise((resolve) => setTimeout(resolve, 80));
   const member: Member = {
     ...details,
     memberId: known?.memberId ?? randomUUID(),
     status: 'PENDING',
     topicInterest: details.topicInterest || null,
     privacyNoticeVersion,
-    privacyConsentAt: nowText(),
+    privacyConsentAt: broken('consent-time') ? new Date().toISOString() : nowText(),
     createdAt: nowText(),
     confirmedAt: null,
   };
@@ -354,7 +369,7 @@ const reset = async (options: { limit?: number; status?: 'OPEN' | 'CLOSED' } = {
   limit = options.limit ?? 120;
   status = options.status ?? 'OPEN';
   placesTaken = 0;
-  clock = null;
+  clockOffset = 0;
   await rm(mailDir, { recursive: true, force: true });
   await mkdir(mailDir, { recursive: true });
 };
@@ -368,7 +383,7 @@ async function local(path: string, body: unknown): Promise<[number, unknown]> {
       return [200, { accessToken: accessToken((body as { groups: string[] }).groups) }];
     case 'clock': {
       const { now: time } = body as { now: string | null };
-      clock = time === null ? null : Date.parse(time);
+      clockOffset = time === null ? 0 : Date.parse(time) - Date.now();
       return [204, null];
     }
     case 'cleanup':

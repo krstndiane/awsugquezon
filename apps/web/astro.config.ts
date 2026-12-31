@@ -6,7 +6,8 @@ const mock = process.env.MOCK_API === '1' ? await import('./mock.ts') : null;
 const local = process.env.LOCAL_LOGIN === '1';
 export default defineConfig({
   output: 'static',
-  outDir: local ? './.local/dist' : './dist',
+  // The port keeps local builds that run at the same time out of each other's folder.
+  outDir: local ? `./.local/${process.env.WEB_PORT || 4399}/dist` : './dist',
   build: { inlineStylesheets: 'never' },
   devToolbar: { enabled: false },
   server: { host: '127.0.0.1', port: Number(process.env.WEB_PORT || 4399) },

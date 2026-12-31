@@ -227,7 +227,8 @@ function adminPage(box) {
 
   async function load() {
     try {
-      const query = new URLSearchParams({ ...filters, ...(cursors.at(-1) ? { cursor: cursors.at(-1) } : {}) });
+      const sent = broken('filter-ignored') ? {} : broken('dates-ignored') ? { ...filters, from: '', to: '' } : filters;
+      const query = new URLSearchParams({ ...Object.fromEntries(Object.entries(sent).filter(([, value]) => value)), ...(cursors.at(-1) ? { cursor: cursors.at(-1) } : {}) });
       const page = await call('GET', '/api/admin/members?' + query, null, accessToken);
       const seats = await call('GET', '/api/admin/events/kickoff-2027/registrations', null, accessToken);
       draw(page, seats);
@@ -250,23 +251,20 @@ function adminPage(box) {
     });
     form.append(press(text.filters.clear, () => { filters = {}; cursors = [null]; load(); }));
 
-    const table = document.createElement('table');
+    const list = element('div', '');
+    if (broken('loses-a-member')) members = members.slice(0, -1);
     for (const member of members) {
-      const row = table.insertRow();
-      row.insertCell().textContent = member.fullName;
-      row.insertCell().textContent = member.email;
-      row.insertCell().textContent = text.members.statuses[member.status];
-      if (maySeeAll) row.insertCell().append(press(text.delete.button, () => ask(member)));
+      const entry = document.createElement('details');
+      const summary = element('summary', member.fullName + ' · ' + text.members.statuses[member.status]);
+      if (broken('entry-needs-mouse')) summary.tabIndex = -1;
+      const town = copy.form.fields.municipality.options[member.municipality];
+      entry.append(summary, element('p', member.email), element('p', member.organization), element('p', town));
+      if (maySeeAll) entry.append(press(text.delete.button, () => ask(member)));
+      list.append(entry);
     }
-    const scroll = element('div', '');
-    scroll.className = 'scroll';
-    scroll.tabIndex = 0;
-    scroll.setAttribute('role', 'region');
-    scroll.setAttribute('aria-label', text.members.heading);
-    scroll.append(table);
 
     const parts = [press(text.signOut, () => signOut()), element('h2', text.members.heading), form];
-    parts.push(members.length ? scroll : element('p', Object.keys(filters).length ? text.members.noResults : text.members.empty));
+    parts.push(members.length ? list : element('p', Object.keys(filters).length ? text.members.noResults : text.members.empty));
     if (cursors.length > 1) parts.push(press(text.paging.previous, () => { cursors.pop(); load(); }));
     if (nextCursor) parts.push(press(text.paging.next, () => { cursors.push(nextCursor); load(); }));
     if (maySeeAll) parts.push(element('p', text.export.note), press(text.export.button, download));
@@ -288,7 +286,7 @@ function adminPage(box) {
     question.append(element('h2', text.delete.heading), element('p', fill(text.delete.text, member)),
       press(text.delete.confirmButton, async () => {
         try {
-          await call('DELETE', '/api/admin/members/' + member.memberId, null, accessToken);
+          if (!broken('delete-pretends')) await call('DELETE', '/api/admin/members/' + member.memberId, null, accessToken);
           $('notice').textContent = text.delete.success;
           load();
         } catch (problem) { report(problem); }
