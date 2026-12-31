@@ -9,7 +9,7 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
 | T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Fixing review findings: 3 blocking, 7 major, 3 minor |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Fixes done and checked by the lead; waiting for re-review |
-| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Fixing review findings: 2 blocking, 5 major, 3 minor |
+| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Fixes done; waiting for re-review |
 | T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Started |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
 | T9 Launch runbook | Lead | claude-opus-5-6 | none | Waiting for T8 |
@@ -45,6 +45,7 @@ None.
 
 - The AWS account must be on the paid account plan; free-plan accounts cannot join the CloudFront Free plan
 - An alert email address for alarms and the budget
+- Test addresses the preview site may email (GitHub secret PREVIEW_RECIPIENTS)
 - The deployment approval step in GitHub works on a public repository, or on a private one only with GitHub Enterprise. Tell the lead before making the repository private.
 - Contact email, social links, site domain, data protection officer name
 - Kickoff venue, time, schedule, speakers and whether there is an entrance fee
