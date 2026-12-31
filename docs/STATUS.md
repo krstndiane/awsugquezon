@@ -24,6 +24,23 @@ None. gpt-6.3-astra has been unavailable since 2026-12-31, because the ChatGPT w
 
 `integration` holds accepted work. `api-data` (T4), `aws-infra` (T6) and `test-suite` (T7) are unfinished: they are not approved or not merged yet, so do not deploy them. `main` is not pushed until release 1 is approved.
 
+## Website update 01
+
+Instructions: `docs/UPDATE_01.md` (from Dia, 2027-01-01). Order: finish and merge T4, T6 and T7, then U2 and U3, review U4, then T8.
+
+| Task | Model | Orca task | State |
+| --- | --- | --- | --- |
+| U1 Copy | claude-sonnet-5-6 | `task_f55ed436755a` | Running on `update-copy` |
+| U2 Logo, page removal, Join, sound | gpt-6.3-astra, no credits on 2027-01-01 | not created | Waits for U1, T7 and Dia's choice of model |
+| U3 Tests | claude-opus-5-6 | not created | Waits for U1 and T7 |
+| U4 Review | depends on who builds U2 | not created | Waits for U2 and U3 |
+| Final review of T6 | claude-sonnet-5-6 | `task_1c0e28282799` | Running |
+
+- The update stays in the existing Orca run, so mail about T4 and T6 keeps reaching the lead.
+- The 3D home page on the local branch `grove-home` is not part of the update: it is over the 200 KB limit and shows the core team. It stays unmerged unless Dia asks for it.
+- Joining is free. Whether the kickoff has an entrance fee is not decided, so no page may say it is free.
+- For the runbook: link preview tags need the absolute site address once Dia chooses the domain.
+
 ## Decisions
 
 - Dia left self-service data recovery out of release 1 (2027-01-01). `restore:member` and the restore guide are removed. Point-in-time backups, the script that stops and reopens the API, `check:table` and `--fix-counters` stay. If data is lost: stop the stage, leave it stopped, do not delete or deploy anything, and get technical help.
