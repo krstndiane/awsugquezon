@@ -38,7 +38,7 @@ export interface Settings {
   previewRecipients: string[];
   /** Built website. Undefined uses a stand-in that cannot be deployed. */
   siteDist: string | undefined;
-  /** Set only after a restore, to make production use the restored table. */
+  /** Only for the technical person who does a recovery: the table production uses instead. */
   productionTableName: string | undefined;
 }
 

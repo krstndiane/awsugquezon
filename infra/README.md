@@ -44,20 +44,20 @@ pnpm --filter @cloud-quezon/infra run deploy preview   # needs AWS access; norma
 
 Environment variables. Empty or `TBA` means not decided. In GitHub, set them for the repository under **Settings > Secrets and variables > Actions**.
 
-| Name                      | GitHub   | Meaning                                                                                                                                                                                   |
-| ------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AWS_ACCOUNT_ID`          | Secret   | 12 digits. A secret only so public logs hide it                                                                                                                                           |
-| `ALERT_EMAIL`             | Secret   | Gets alarm and budget email                                                                                                                                                               |
-| `PREVIEW_RECIPIENTS`      | Secret   | The only addresses preview may email, separated by commas. Empty means only the SES mailbox simulator                                                                                     |
-| `SITE_DOMAIN`             | Variable | For example `example.org`                                                                                                                                                                 |
-| `HOSTED_ZONE_ID`          | Variable | Route 53 public hosted zone of `SITE_DOMAIN`                                                                                                                                              |
-| `MAIL_FROM`               | Variable | Plain address at `SITE_DOMAIN`. Preview uses the same name at `preview.<domain>`                                                                                                          |
-| `CONTACT_EMAIL`           | Variable | Public contact address                                                                                                                                                                    |
-| `SOCIAL_LINKS`            | Variable | Passed to the site as `PUBLIC_SOCIAL_LINKS`                                                                                                                                               |
-| `DATA_PROTECTION_OFFICER` | Variable | Passed to the site as `PUBLIC_DPO_NAME`                                                                                                                                                   |
-| `PRODUCTION_TABLE_NAME`   | Variable | Leave unset. Names another table for production. **Write down the old value before changing it**, because it is the way back. Change it only as part of a plan, see "Restore member data" |
-| `DEPLOY_ENVIRONMENTS`     | none     | GitHub environments that this account trusts. Default `preview,production`                                                                                                                |
-| `GITHUB_SUBJECT_PREFIX`   | none     | Defaults to this repository. Set it if the repository is renamed, moved or recreated                                                                                                      |
+| Name                      | GitHub   | Meaning                                                                                                                                                                     |
+| ------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AWS_ACCOUNT_ID`          | Secret   | 12 digits. A secret only so public logs hide it                                                                                                                             |
+| `ALERT_EMAIL`             | Secret   | Gets alarm and budget email                                                                                                                                                 |
+| `PREVIEW_RECIPIENTS`      | Secret   | The only addresses preview may email, separated by commas. Empty means only the SES mailbox simulator                                                                       |
+| `SITE_DOMAIN`             | Variable | For example `example.org`                                                                                                                                                   |
+| `HOSTED_ZONE_ID`          | Variable | Route 53 public hosted zone of `SITE_DOMAIN`                                                                                                                                |
+| `MAIL_FROM`               | Variable | Plain address at `SITE_DOMAIN`. Preview uses the same name at `preview.<domain>`                                                                                            |
+| `CONTACT_EMAIL`           | Variable | Public contact address                                                                                                                                                      |
+| `SOCIAL_LINKS`            | Variable | Passed to the site as `PUBLIC_SOCIAL_LINKS`                                                                                                                                 |
+| `DATA_PROTECTION_OFFICER` | Variable | Passed to the site as `PUBLIC_DPO_NAME`                                                                                                                                     |
+| `PRODUCTION_TABLE_NAME`   | Variable | Leave unset. Only for the technical person who does a recovery: the table production uses instead of `cloud-quezon-production`. Write down the old value before changing it |
+| `DEPLOY_ENVIRONMENTS`     | none     | GitHub environments that this account trusts. Default `preview,production`                                                                                                  |
+| `GITHUB_SUBJECT_PREFIX`   | none     | Defaults to this repository. Set it if the repository is renamed, moved or recreated                                                                                        |
 
 ## First deployment
 
@@ -66,6 +66,9 @@ Environment variables. Empty or `TBA` means not decided. In GitHub, set them for
 1. Use an account on the **paid plan**, not the AWS Free Tier "free plan". Accounts on the free plan [cannot use the CloudFront Free plan](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html#pricing-plan-account-constraints).
 2. Turn on MFA for the root user and work with a separate administrator user.
 3. Register the domain, or point an existing one at a Route 53 public hosted zone. Copy the hosted zone ID. If Route 53 is the registrar, it has already created the zone.
+4. Check the account's **Lambda concurrency limit**: how many function runs can happen at once, for preview and production together. In the console, region Singapore, open **Service Quotas > AWS services > AWS Lambda > Concurrent executions** and look at the applied value. New accounts [start with a reduced limit](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html). **If it is under 100, request an increase to at least 100 now**, because the answer can take time.
+
+   The need is [requests per second times seconds per request](https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html). A sign-up normally keeps a function busy for up to 1.7 seconds, and for about 8 seconds when DynamoDB or SES is slow. Sign-up accepts a burst of 20 and then about 2 a second, so slow sign-ups alone can need 20 + 2 × 8 = 36 at once. The rest of the 100 is for the other functions. Without the limit on sign-up, 20 sign-ups a second would need about 34 normally and 160 when slow, so check this again before raising `joinThrottle`.
 
 ### 2. GitHub
 
@@ -135,8 +138,7 @@ Do the same with `production`, with these differences:
 3. Create one user per organizer in the user pool `cloud-quezon-production`, each with their own email, and add each to one group: `lead`, `technical` or `organizer`. Never share an account. The organizer signs in at `/admin` within 3 days, sets a password of at least 12 characters and scans the code with an authenticator app.
 4. Create the event with the command from step 4, but with `--table cloud-quezon-production`. Check it at `https://<domain>/api/events`.
 5. Run the checks in step 7 with `<domain>`.
-
-Before launch, look at **Service Quotas > AWS Lambda > Concurrent executions** in Singapore. New accounts start with a [reduced value](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html). If it is under 100, request more.
+6. Before opening sign-up, check that the Lambda concurrency limit from step 1 is now at least 100.
 
 ### 6. Join the CloudFront Free plan, by hand, for each distribution
 
@@ -183,82 +185,26 @@ This brings back code, pages and infrastructure. It does not change member data.
 
 If a stack shows `UPDATE_ROLLBACK_FAILED`, open CloudShell as in "Prepare the account", read the first failed event and run `pnpm exec cdk rollback <stack>`. Then deploy again.
 
-## Restore member data
+## If data is lost or damaged
 
-DynamoDB can restore any second of the last 35 days, always [into a new table](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html). The **live table stays in use**. Only the affected members are copied back into it, so everything that happened since stays correct.
+Release 1 has no way to recover data yourself. Stop the stage, change nothing else and get technical help. Nothing here has been tried in a real account.
 
-Have a second person check each step, and write down what was changed and why. Nothing here has been tried in a real account, so practice in preview with made-up data first. Do not run a deployment between stopping and reopening.
-
-If the live table is unusable as a whole, or audit records are lost, **these steps are not enough**. Stop the stage as in step 1 and leave it stopped. Make a plan together with the technical organizer and an agent before changing anything. Without the audit records, nobody can tell which members asked to be deleted.
-
-Open CloudShell in Singapore, install the tools as in "Prepare the account" above, stay in `/tmp/site`, and set:
-
-```bash
-STAGE=production                      # preview when practicing
-LIVE=cloud-quezon-$STAGE              # or the value of PRODUCTION_TABLE_NAME, if it is set
-COPY=$LIVE-copy-20270115              # today's date
-```
-
-1. **Stop.** This stops the whole API, including the organizer page, and the cleanup schedule. The pages of the site stay up.
+1. **Stop the stage.** Open CloudShell in Singapore, install the tools as in "Prepare the account" above, stay in `/tmp/site` and run this, with `preview` instead if that is the damaged stage:
 
    ```bash
-   pnpm --filter @cloud-quezon/infra run maintenance "$STAGE" stop
+   pnpm --filter @cloud-quezon/infra run maintenance production stop
    ```
 
-   Go on only if it ends with `Confirmed`, and after waiting as long as it says. If it reports an error, some parts may still run. Solve the cause and run it again. `status` instead of `stop` shows the state and changes nothing.
+   This stops the whole API, including the organizer page, and the cleanup schedule. The pages of the site stay up. **Continue only if it ends with `Confirmed`.** If it does not, some parts may still be changing data: run it again, and if it still fails, get technical help at once and say so.
 
-2. **Restore a copy** from the last moment before the damage. The time is UTC, which is Philippine time minus 8 hours.
+2. **Leave it stopped.** Do not run `reopen`. Delete nothing and deploy nothing.
+3. **Write down two times**, with the time zone: when the damage was noticed, and the last moment the data was known to be good.
+4. **Get technical help** soon, from the technical organizer, and pass on both times. Backups cover only the last 35 days.
 
-   ```bash
-   aws dynamodb restore-table-to-point-in-time --region ap-southeast-1 \
-     --source-table-name "$LIVE" --target-table-name "$COPY" --restore-date-time 2027-01-15T02:30:00Z
-   aws dynamodb wait table-exists --region ap-southeast-1 --table-name "$COPY"   # run again if it gives up
-   ```
+For the person who helps:
 
-3. **Check both tables.** This only reads.
-
-   ```bash
-   pnpm --filter @cloud-quezon/api run check:table --region ap-southeast-1 --table "$LIVE"
-   pnpm --filter @cloud-quezon/api run check:table --region ap-southeast-1 --table "$COPY"
-   ```
-
-   List the affected members: those the check names, and those known to be missing. Problems in the copy need care too, because a restore can contain [part of a transaction](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html).
-
-4. **Restore the affected members, one at a time.** The first command shows what would be restored, the second does it.
-
-   ```bash
-   MEMBER=...                          # the member's ID
-   pnpm --filter @cloud-quezon/api run restore:member --region ap-southeast-1 --from "$COPY" --table "$LIVE" --member "$MEMBER"
-   pnpm --filter @cloud-quezon/api run restore:member --region ap-southeast-1 --from "$COPY" --table "$LIVE" --member "$MEMBER" --yes
-   ```
-
-   - It adds what is missing and never overwrites a record. If a record exists but its contents are wrong, ask the technical organizer and an agent before reopening.
-   - It refuses a member that the audit log shows as deleted, unless you confirm with `--deletion-was-a-mistake`. Do that only if you know it was one. Otherwise the person asked to be removed.
-   - If there is no free seat, it puts the person on the waiting list. It never takes a seat from someone else.
-
-5. **Correct the counters.** The first command shows the correction, the second makes it.
-
-   ```bash
-   pnpm --filter @cloud-quezon/api run check:table --region ap-southeast-1 --table "$LIVE" --fix-counters
-   pnpm --filter @cloud-quezon/api run check:table --region ap-southeast-1 --table "$LIVE" --fix-counters --yes
-   ```
-
-6. **Check the live table again**, with the first command of step 3. If it still reports a problem, or a member on your list is not restored, **do not reopen**. Ask the technical organizer and an agent.
-
-7. **Reopen**, and go on only if it ends with `Confirmed`.
-
-   ```bash
-   pnpm --filter @cloud-quezon/infra run maintenance "$STAGE" reopen
-   ```
-
-   Then compare the members and seats at `/admin` with your list, and run the checks of "First deployment". Within 10 minutes, cleanup may promote people and send tickets that were waiting. If something is wrong, stop again.
-
-8. **Delete the copy** when nothing else is needed from it. It contains people who asked to be deleted, so do not keep it longer than necessary. Check the name before running this.
-
-   ```bash
-   echo "$COPY"
-   aws dynamodb delete-table --region ap-southeast-1 --table-name "$COPY"
-   ```
+- A restore always creates [a new table](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html). It never changes the existing one.
+- Deletions made after the restore point must be repeated in the restored data, because those people asked to be removed.
 
 Cognito accounts have no backup. Production has deletion protection; if accounts are lost, create them again. The website needs no backup, because it is rebuilt from Git.
 
@@ -271,7 +217,7 @@ Cognito accounts have no backup. Production has deletion protection; if accounts
 - **Preview email** goes only to `PREVIEW_RECIPIENTS`. SES keeps one suppression list for the whole account, so a listed address that bounces in preview is also blocked in production.
 - **Alarms** go to `ALERT_EMAIL`: API errors, failed cleanup, email that could not be sent, bounces, complaints, refused email, and the account's bounce and complaint rates. SES stops sending to addresses that bounced or complained. To send to one again, remove it from the suppression list in the SES console.
 - **Firewall.** One IP address may make 1,000 API requests in 5 minutes. A school, office or mobile network can put many people behind one address. About 8 requests per person leaves room for about 120 people doing everything within 5 minutes. Pages are not limited. A blocked person gets a 403 and can continue a few minutes after the traffic drops. If a legitimate group is blocked, raise `apiRequestsPerIp` in `src/edge-stack.ts`.
-- **API limits.** Each route has its own target of 20 requests a second, with bursts of 40. Sign-up has 2 a second, with bursts of 20, because each one sends an email. Beyond that the API answers 429. These are [targets, not guaranteed ceilings](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html), and there is no limit for all routes together: the 9 routes could reach about 160 a second. In practice, the Lambda concurrency of the account is the shared limit. If a whole room signs up at once, some people must press the button again. Raise `joinThrottle` in `src/app-stack.ts` before such an event.
+- **API limits.** Each route has its own target of 20 requests a second, with bursts of 40. Sign-up has 2 a second, with bursts of 20, because each one sends an email. Beyond that the API answers 429. These are [targets, not guaranteed ceilings](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html), and there is no limit for all routes together: the 9 routes could reach about 160 a second. In practice, the Lambda concurrency of the account is the shared limit. If a whole room signs up at once, some people must press the button again. Before such an event, check the concurrency limit as in "First deployment", step 1, then raise `joinThrottle` in `src/app-stack.ts`.
 - **Logs** are kept for 30 days (`logRetentionDays` in `src/config.ts`). Dia still has to decide this period. API access logs contain no IP address, query string or user. CDK's own helper functions (`CustomCrossRegionExportReader`, `CustomCrossRegionExportWriter` and, in preview, `CustomS3AutoDeleteObjects`) run only during a deployment. CDK offers no retention setting for them, so AWS keeps their logs until someone deletes them. They contain names of AWS resources and no member data.
 - **Replace the origin secret** by changing `OriginSecret1` to `OriginSecret2` in `src/app-stack.ts` and deploying. API requests can fail with 403 for some minutes while CloudFront updates, so do it at a quiet hour.
 - **Remove preview:** cancel its CloudFront plan first, then run `pnpm exec cdk destroy CloudQuezon-Preview-App CloudQuezon-Preview-Data CloudQuezon-Preview-Edge` in CloudShell. This deletes preview's data.
