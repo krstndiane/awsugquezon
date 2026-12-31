@@ -44,20 +44,20 @@ pnpm --filter @cloud-quezon/infra run deploy preview   # needs AWS access; norma
 
 Environment variables. Empty or `TBA` means not decided. In GitHub, set them for the repository under **Settings > Secrets and variables > Actions**.
 
-| Name                      | GitHub   | Meaning                                                                                               |
-| ------------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| `AWS_ACCOUNT_ID`          | Secret   | 12 digits. A secret only so public logs hide it                                                       |
-| `ALERT_EMAIL`             | Secret   | Gets alarm and budget email                                                                           |
-| `PREVIEW_RECIPIENTS`      | Secret   | The only addresses preview may email, separated by commas. Empty means only the SES mailbox simulator |
-| `SITE_DOMAIN`             | Variable | For example `example.org`                                                                             |
-| `HOSTED_ZONE_ID`          | Variable | Route 53 public hosted zone of `SITE_DOMAIN`                                                          |
-| `MAIL_FROM`               | Variable | Plain address at `SITE_DOMAIN`. Preview uses the same name at `preview.<domain>`                      |
-| `CONTACT_EMAIL`           | Variable | Public contact address                                                                                |
-| `SOCIAL_LINKS`            | Variable | Passed to the site as `PUBLIC_SOCIAL_LINKS`                                                           |
-| `DATA_PROTECTION_OFFICER` | Variable | Passed to the site as `PUBLIC_DPO_NAME`                                                               |
-| `PRODUCTION_TABLE_NAME`   | Variable | Leave unset. Used only after replacing the whole table                                                |
-| `DEPLOY_ENVIRONMENTS`     | none     | GitHub environments that this account trusts. Default `preview,production`                            |
-| `GITHUB_SUBJECT_PREFIX`   | none     | Defaults to this repository. Set it if the repository is renamed, moved or recreated                  |
+| Name                      | GitHub   | Meaning                                                                                                                                                                                   |
+| ------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AWS_ACCOUNT_ID`          | Secret   | 12 digits. A secret only so public logs hide it                                                                                                                                           |
+| `ALERT_EMAIL`             | Secret   | Gets alarm and budget email                                                                                                                                                               |
+| `PREVIEW_RECIPIENTS`      | Secret   | The only addresses preview may email, separated by commas. Empty means only the SES mailbox simulator                                                                                     |
+| `SITE_DOMAIN`             | Variable | For example `example.org`                                                                                                                                                                 |
+| `HOSTED_ZONE_ID`          | Variable | Route 53 public hosted zone of `SITE_DOMAIN`                                                                                                                                              |
+| `MAIL_FROM`               | Variable | Plain address at `SITE_DOMAIN`. Preview uses the same name at `preview.<domain>`                                                                                                          |
+| `CONTACT_EMAIL`           | Variable | Public contact address                                                                                                                                                                    |
+| `SOCIAL_LINKS`            | Variable | Passed to the site as `PUBLIC_SOCIAL_LINKS`                                                                                                                                               |
+| `DATA_PROTECTION_OFFICER` | Variable | Passed to the site as `PUBLIC_DPO_NAME`                                                                                                                                                   |
+| `PRODUCTION_TABLE_NAME`   | Variable | Leave unset. Names another table for production. **Write down the old value before changing it**, because it is the way back. Change it only as part of a plan, see "Restore member data" |
+| `DEPLOY_ENVIRONMENTS`     | none     | GitHub environments that this account trusts. Default `preview,production`                                                                                                                |
+| `GITHUB_SUBJECT_PREFIX`   | none     | Defaults to this repository. Set it if the repository is renamed, moved or recreated                                                                                                      |
 
 ## First deployment
 
@@ -162,6 +162,12 @@ curl -s -o /dev/null -w '%{http_code}\n' <ApiUrl>/api/events                    
 
 Then sign in at `/admin` with the account created earlier and load the member list. This proves that CloudFront passes the `Authorization` header to the API.
 
+## Deployment logs
+
+GitHub Actions logs are public. CDK names email addresses in its list of changes, in resource names and in errors, including addresses that were just removed. In GitHub Actions, the deployment therefore shows no list of changes, and of CDK's output only stack names, resource types, their status and a few known error words. If a deployment fails, open CloudFormation in the AWS console, choose the stack, then **Events**. For the certificate and firewall, switch to N. Virginia.
+
+To see the changes in advance, a person with AWS access runs `pnpm exec cdk diff` in `infra` in CloudShell, with the same settings as in GitHub. Do not copy its output into an issue or pull request.
+
 ## Rollback
 
 CloudFormation undoes a failed deployment of a stack by itself. To undo a deployment that succeeded:
@@ -179,212 +185,72 @@ If a stack shows `UPDATE_ROLLBACK_FAILED`, open CloudShell as in "Prepare the ac
 
 ## Restore member data
 
-DynamoDB can restore any second of the last 35 days, always [into a new table](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html). The normal way is to **keep the live table in use** and copy back only the records that were damaged or lost. Everything that happened since stays correct. Replacing the whole table is a [last resort](#last-resort-replace-the-whole-table).
+DynamoDB can restore any second of the last 35 days, always [into a new table](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html). The **live table stays in use**. Only the affected members are copied back into it, so everything that happened since stays correct.
 
-These steps contain decisions that no script can make. They are marked **Decide**. Have a second person check each one, and write down what was changed and why. Ask the infrastructure and backend agents to help. Nothing here has been tried in a real account, so practice with made-up data first. The normal way can be practiced in preview. The switch in the last resort works only in production, so practice it there before launch, while the table holds only made-up data.
+Have a second person check each step, and write down what was changed and why. Nothing here has been tried in a real account, so practice in preview with made-up data first. Do not run a deployment between stopping and reopening.
 
-Do not run a deployment between freezing and reopening.
+If the live table is unusable as a whole, or audit records are lost, **these steps are not enough**. Stop the stage as in step 1 and leave it stopped. Make a plan together with the technical organizer and an agent before changing anything. Without the audit records, nobody can tell which members asked to be deleted.
 
-### 1. Prepare
-
-Open CloudShell in Singapore. Install the tools as in "Prepare the account" above, stay in `/tmp/site`, and run:
+Open CloudShell in Singapore, install the tools as in "Prepare the account" above, stay in `/tmp/site`, and set:
 
 ```bash
-export AWS_REGION=ap-southeast-1
-STAGE=production                                  # preview when practicing
-LIVE=cloud-quezon-$STAGE                          # or PRODUCTION_TABLE_NAME, if it is set
-COPY=$LIVE-copy-20270115                          # today's date
-mkdir -p ~/restore && chmod 700 ~/restore         # will hold personal data; delete it at the end
-
-function_name() {
-  aws lambda list-functions --output text \
-    --query "Functions[?Description=='$STAGE: $1'].FunctionName"
-}
-cleanup_rule() {
-  aws events list-rules --output text --query "Rules[?starts_with(Description || '', '$STAGE:')].Name"
-}
-freeze() {
-  aws events disable-rule --name "$(cleanup_rule)"
-  for name in "$@"; do
-    aws lambda put-function-concurrency --function-name "$(function_name "$name")" \
-      --reserved-concurrent-executions 0
-  done
-}
-reopen() {
-  for name in "$@"; do
-    aws lambda delete-function-concurrency --function-name "$(function_name "$name")"
-  done
-}
-check() { pnpm --filter @cloud-quezon/api run check:table -- --table "$1"; }
+STAGE=production                      # preview when practicing
+LIVE=cloud-quezon-$STAGE              # or the value of PRODUCTION_TABLE_NAME, if it is set
+COPY=$LIVE-copy-20270115              # today's date
 ```
 
-### 2. Freeze changes
-
-```bash
-freeze join confirm seat admin-delete cleanup
-```
-
-This stops every function that changes members or seats, and the cleanup schedule. Pages, the event list and the organizer lists keep working. Forms show an error. **Wait 5 minutes**, the longest time a cleanup already running can take.
-
-### 3. Restore a copy and look at both tables
-
-The time is UTC, which is Philippine time minus 8 hours.
-
-**Decide** the last moment before the damage.
-
-```bash
-aws dynamodb restore-table-to-point-in-time --source-table-name "$LIVE" \
-  --target-table-name "$COPY" --restore-date-time 2027-01-15T02:30:00Z
-aws dynamodb wait table-exists --table-name "$COPY"   # run again if it gives up
-check "$LIVE"
-check "$COPY"
-```
-
-`check:table` only reads. It reports wrong counters, missing email locks, and duplicate or orphaned records. Problems it reports in the live table show what has to be repaired. Problems in the copy show records that must not be copied as they are: a restore can contain [part of a transaction](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html).
-
-The copy has no automatic expiry, no backup and no deletion protection. The website does not use it.
-
-### 4. List what is damaged or missing, and what was deleted on purpose
-
-```bash
-for name in LIVE COPY; do
-  aws dynamodb scan --table-name "${!name}" --consistent-read --output json \
-    | jq -S -c '.Items[] | select(.PK.S | startswith("TOKEN#") | not)' | sort > ~/restore/$name.jsonl
-done
-diff ~/restore/COPY.jsonl ~/restore/LIVE.jsonl > ~/restore/differences.txt
-jq -r 'select(.PK.S | startswith("AUDIT#")) | [.time.S, .action.S, .target.S] | @tsv' \
-  ~/restore/LIVE.jsonl | grep DELETE | sort > ~/restore/deleted.tsv
-```
-
-`deleted.tsv` lists every member deleted by an organizer or by cleanup, with the member ID in the last column. **A member in this list must not come back**, even if the copy still has the record. If the audit records themselves are damaged, stop: there is no reliable list, and the team must find out from memory and email who asked to be deleted.
-
-**Decide** for each difference whether it is damage or a normal later change, such as a confirmation, a cancellation or a promotion. A normal change stays as it is in the live table. Only the damaged and missing records go on a written list. If you cannot tell, ask the member.
-
-### 5. Copy back the listed records
-
-A member is several records that belong together:
-
-| Record       | `PK`            | `SK`       | Rule                                                                                            |
-| ------------ | --------------- | ---------- | ----------------------------------------------------------------------------------------------- |
-| Member       | `MEMBER#{id}`   | `PROFILE`  | Skip if the ID is in `deleted.tsv`, or if it is `PENDING` and older than 7 days                 |
-| Email lock   | `EMAIL#{hash}`  | `LOCK`     | If a lock exists for another member, the person signed up again. Keep the new one, skip the old |
-| Registration | `EVENT#{event}` | `REG#{id}` | See step 6                                                                                      |
-| Event        | `EVENT#{event}` | `META`     | Never copy it. Its counters belong to the live table                                            |
-| Token        | `TOKEN#{hash}`  | `META`     | Do not copy. A member who needs a new link writes to the group                                  |
-| Audit        | `AUDIT#{month}` | any        | Copy only if missing. Never change or remove one                                                |
-
-Copy the member and its lock together. The command refuses to overwrite anything:
-
-```bash
-ID=<member id>
-grep -F "\"MEMBER#$ID\"" ~/restore/COPY.jsonl > ~/restore/member.json    # must be exactly 1 line
-grep '"EMAIL#' ~/restore/COPY.jsonl | grep -F "$ID" > ~/restore/lock.json   # must be exactly 1 line
-wc -l ~/restore/member.json ~/restore/lock.json
-grep -c "$ID" ~/restore/deleted.tsv                                      # must be 0
-
-jq -s --arg table "$LIVE" '[.[] | {Put: {TableName: $table, Item: .,
-  ConditionExpression: "attribute_not_exists(PK)"}}]' \
-  ~/restore/member.json ~/restore/lock.json > ~/restore/change.json
-aws dynamodb transact-write-items --transact-items file://$HOME/restore/change.json
-```
-
-If it reports `TransactionCanceledException`, one of the two records exists. Nothing was written. Look at both before going on.
-
-For a record that exists but is damaged, change only the damaged fields, by hand in the DynamoDB console under **Explore items**. The version in the copy shows the old values. Do not replace the whole record, because other fields may have changed since.
-
-### 6. Repair seats
-
-Seats need the most care. A registration, `placesTaken`, `waitingCount` and the waiting order must fit together.
-
-**Decide** for each missing registration:
-
-- It was cancelled after the chosen time: do not restore it.
-- It was `RESERVED` and the event has a free place: restore it as `RESERVED`.
-- It was `RESERVED` and all places are taken: someone else may have been promoted. Do not take that seat away and do not go over the limit. The team decides, for example by raising the limit or by offering the first waiting place.
-- It was `WAITING`: restore it with its original time (`registeredAt` and `GSI1SK`), so it returns to its old position.
-
-Restore a registration and its counter together, never one without the other. For a reserved seat:
-
-```bash
-EVENT=kickoff-2027
-grep -F "\"REG#$ID\"" ~/restore/COPY.jsonl > ~/restore/registration.json  # must be 1 line, RESERVED
-
-jq --arg table "$LIVE" --arg event "EVENT#$EVENT" '[
-  {Put: {TableName: $table, Item: ., ConditionExpression: "attribute_not_exists(PK)"}},
-  {Update: {TableName: $table, Key: {PK: {S: $event}, SK: {S: "META"}},
-    UpdateExpression: "ADD placesTaken :one",
-    ConditionExpression: "placesTaken < #limit",
-    ExpressionAttributeNames: {"#limit": "limit"},
-    ExpressionAttributeValues: {":one": {N: "1"}}}}]' \
-  ~/restore/registration.json > ~/restore/change.json
-aws dynamodb transact-write-items --transact-items file://$HOME/restore/change.json
-```
-
-For a waiting place, use `ADD waitingCount :one` and leave out `ConditionExpression` and `ExpressionAttributeNames` in the `Update` part. If only a counter is wrong, count the live registrations with that status and correct the counter in the console.
-
-### 7. Check and reopen
-
-1. Run `check "$LIVE"`. It must report no problems. If it does, do not reopen. Go back to step 4.
-2. Compare the member and seat lists at `/admin` with your written list. Check that nobody from `deleted.tsv` is there.
-3. Reopen:
+1. **Stop.** This stops the whole API, including the organizer page, and the cleanup schedule. The pages of the site stay up.
 
    ```bash
-   reopen join confirm seat admin-delete cleanup
-   aws events enable-rule --name "$(cleanup_rule)"
+   pnpm --filter @cloud-quezon/infra run maintenance "$STAGE" stop
    ```
 
-4. Run the checks of "First deployment" and one test sign-up. Within 10 minutes, cleanup may promote people and send ticket emails that were waiting. Watch for alarms for an hour.
-5. When the team is sure that nothing else is needed, delete the personal data that is left: `rm -r ~/restore` and `aws dynamodb delete-table --table-name "$COPY"`. The copy contains people who asked to be deleted, so do not keep it longer than necessary.
+   Go on only if it ends with `Confirmed`, and after waiting as long as it says. If it reports an error, some parts may still run. Solve the cause and run it again. `status` instead of `stop` shows the state and changes nothing.
 
-If a repair went wrong before reopening, the live table can itself be restored to the moment before step 5, into another copy, and compared again.
-
-### Last resort: replace the whole table
-
-Only if the live table is unusable as a whole. The copy knows nothing that happened after the chosen time. It has deleted members, lacks later sign-ups and cancellations, and its counters may allow the same seat twice. **No function may read or write it before all of that is repaired.** Expect hours of closed sign-up. If most records in the live table are good, use the steps above instead.
-
-1. **Close everything.** Run step 1, then freeze all eight functions and wait 5 minutes. The whole API and the organizer page now show errors.
+2. **Restore a copy** from the last moment before the damage. The time is UTC, which is Philippine time minus 8 hours.
 
    ```bash
-   freeze join confirm events seat admin-read admin-export admin-delete cleanup
+   aws dynamodb restore-table-to-point-in-time --region ap-southeast-1 \
+     --source-table-name "$LIVE" --target-table-name "$COPY" --restore-date-time 2027-01-15T02:30:00Z
+   aws dynamodb wait table-exists --region ap-southeast-1 --table-name "$COPY"   # run again if it gives up
    ```
 
-2. **Restore** a copy as in step 3. Its name must start with `cloud-quezon-production`. Export both tables as in step 4. Keep the old table; never delete it during this procedure.
-3. **Reconcile the copy**, record by record, against everything readable in the old table, the audit records, sent emails and what members say. **Decide** wherever the sources differ. In this order:
-   1. Copy missing audit records from the old table.
-   2. Delete every member in `deleted.tsv` with their email lock, registrations and tokens.
-   3. Add sign-ups and confirmations made after the chosen time.
-   4. Apply later cancellations and promotions.
-   5. Put the waiting list in order of confirmation.
-   6. Set `placesTaken` and `waitingCount` to the number of registrations with that status. `placesTaken` must not exceed the limit.
-   7. Copy later tokens, or accept that those links stop working and tell the members.
-4. Run `check "$COPY"` until it reports no problems. A second person compares the lists. The check cannot know about a deletion or cancellation that nobody recorded.
-5. **Turn protections on.** A restored table does not have them.
+3. **Check both tables.** This only reads.
 
    ```bash
-   aws dynamodb update-time-to-live --table-name "$COPY" \
-     --time-to-live-specification Enabled=true,AttributeName=expiresAt
-   aws dynamodb update-continuous-backups --table-name "$COPY" \
-     --point-in-time-recovery-specification PointInTimeRecoveryEnabled=true,RecoveryPeriodInDays=35
-   aws dynamodb update-table --table-name "$COPY" --deletion-protection-enabled
+   pnpm --filter @cloud-quezon/api run check:table --region ap-southeast-1 --table "$LIVE"
+   pnpm --filter @cloud-quezon/api run check:table --region ap-southeast-1 --table "$COPY"
    ```
 
-6. **Switch while still closed.** In GitHub, set the variable `PRODUCTION_TABLE_NAME` to the new name, run **Deploy** for `production` and approve it. This is the one deployment allowed during a freeze. It changes the table name and permissions of all functions and should not lift the freeze. Check both:
+   List the affected members: those the check names, and those known to be missing. Problems in the copy need care too, because a restore can contain [part of a transaction](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html).
+
+4. **Restore the affected members, one at a time**, with `pnpm --filter @cloud-quezon/api run restore:member`. Run it without options to see which ones it needs. It writes only with `--yes`, so look at what it shows first.
+   - It refuses a member that the audit log shows as deleted, unless you confirm that the deletion was a mistake. Confirm only if you know that. Otherwise the person asked to be removed.
+   - If there is no free seat, it puts the person on the waiting list. It never takes a seat from someone else.
+
+5. **Correct the counters.** The first command shows the correction, the second makes it.
 
    ```bash
-   for name in join confirm events seat admin-read admin-export admin-delete cleanup; do
-     aws lambda get-function-configuration --function-name "$(function_name "$name")" \
-       --query '[Description,Environment.Variables.TABLE_NAME]' --output text
-     aws lambda get-function-concurrency --function-name "$(function_name "$name")"   # must be 0
-   done
-   aws events describe-rule --name "$(cleanup_rule)" --query State                     # DISABLED
+   pnpm --filter @cloud-quezon/api run check:table --region ap-southeast-1 --table "$LIVE" --fix-counters
+   pnpm --filter @cloud-quezon/api run check:table --region ap-southeast-1 --table "$LIVE" --fix-counters --yes
    ```
 
-7. **Open for reading:** `reopen events admin-read`. Compare the lists at `/admin` and the places left on the site.
-8. **Open the rest:** `reopen join confirm seat admin-export admin-delete cleanup`, then enable the rule as in step 7 above.
+6. **Check the live table again**, with the first command of step 3. If it still reports a problem, or a member on your list is not restored, **do not reopen**. Ask the technical organizer and an agent.
 
-**The way back.** Before step 8, nothing new has been written to the copy. Freeze everything, delete the variable `PRODUCTION_TABLE_NAME`, deploy, check as in step 6 and reopen. The old table is unchanged. After step 8, new sign-ups exist only in the new table, so going back means reconciling again in the other direction.
+7. **Reopen**, and go on only if it ends with `Confirmed`.
 
-Afterwards, tell the infrastructure agent. The old table still has deletion protection and personal data, and the CDK app still manages it. Removing it needs a planned change.
+   ```bash
+   pnpm --filter @cloud-quezon/infra run maintenance "$STAGE" reopen
+   ```
+
+   Then compare the members and seats at `/admin` with your list, and run the checks of "First deployment". Within 10 minutes, cleanup may promote people and send tickets that were waiting. If something is wrong, stop again.
+
+8. **Delete the copy** when nothing else is needed from it. It contains people who asked to be deleted, so do not keep it longer than necessary. Check the name before running this.
+
+   ```bash
+   echo "$COPY"
+   aws dynamodb delete-table --region ap-southeast-1 --table-name "$COPY"
+   ```
 
 Cognito accounts have no backup. Production has deletion protection; if accounts are lost, create them again. The website needs no backup, because it is rebuilt from Git.
 
