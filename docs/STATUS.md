@@ -9,7 +9,7 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
 | T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Started |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Fixing review findings: 0 blocking, 4 major, 10 minor |
-| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | In review by gpt-6.3-astra |
+| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Fixing review findings: 2 blocking, 5 major, 3 minor |
 | T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Started |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
 | T9 Launch runbook | Lead | claude-opus-5-6 | none | Waiting for T8 |
@@ -22,6 +22,9 @@ None.
 
 ## Decisions
 
+- T6 review, preview and production: they stay in one AWS account for release 1. A deployment to preview therefore has the same power as one to production, so both need approval from the same people. A separate preview account is the stronger option; Dia has been asked.
+- T6 review, restore: the live table stays in use and only damaged records are copied back. Replacing the whole table is the last resort, with every function stopped until the data is checked.
+- T6 review, 404: CloudFront may replace the body of an API 404, because the site relies on the status.
 - Firewall limit: 1,000 API requests per IP address in 5 minutes. Logs are kept 30 days until Dia decides.
 - The firewall answers 403, not 429, because the CloudFront Free plan has no custom WAF responses (reported by T6 from AWS documentation, 2026-12-31).
 - packages/contract is frozen at 759948d. Its 25 interpretations are accepted.
