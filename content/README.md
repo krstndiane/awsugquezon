@@ -28,7 +28,7 @@ The privacy notice is exported as `@cloud-quezon/content/privacy.md`. It contain
 ## Keys
 
 - Every page has `meta.title` and `meta.description`.
-- State keys are named for the state: `loading`, `empty`, `error`, `expired`, `invalid`, `full`, `waiting`, `success`.
+- State keys are named for the state: `loading`, `empty`, `error`, `expired`, `invalid`, `full`, `closed`, `waiting`, `success`.
 - `confirm.json` and `seat.json` have one object per outcome, usually with `heading` and `text`.
 - Keys under `form.fields` match the field names in the brief. Option keys match the stored values.
 - Field error keys are `required`, `invalid`, `tooShort` and `tooLong`.
