@@ -18,10 +18,12 @@ Reviews: gpt-6.3-astra reviews T4 and T6; claude-opus-5-6 reviews T5.
 
 ## Blockers
 
-- The GitHub repository is public; the brief requires private. Nothing has been pushed.
+None.
 
 ## Decisions
 
+- Dia approved running the Codex workers under the current ChatGPT workspace (2026-12-31).
+- Dia said the GitHub repository is fine as it is, so it stays public for now (2026-12-31). Nothing has been pushed; pushing still needs Dia's approval.
 - Codex workers run on the Codex 0.180.0 bundled with Orca. gpt-6.3-astra answered a test prompt on 2026-12-31.
 - Where the architecture plan PDF and the brief differ, the brief wins.
 - DynamoDB Local runs with Java because Docker is not installed.
