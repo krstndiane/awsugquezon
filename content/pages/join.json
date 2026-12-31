@@ -7,6 +7,7 @@
   "intro": "Professionals and students are welcome. You can also ask for a kickoff seat on this form.",
   "kickoffHeading": "Kickoff",
   "kickoffFull": "Kickoff seats are full. If you choose yes, you join the waiting list.",
+  "kickoffClosed": "Kickoff registration is closed, so this answer is set to No. You can still join the community.",
   "privacySummary": "We use your details to manage your membership and events. They are stored with Amazon Web Services in Singapore.",
   "success": {
     "heading": "Check your email",
