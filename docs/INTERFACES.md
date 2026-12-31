@@ -40,6 +40,15 @@ Until T4 is merged, T6 tests use stub handlers inside `infra/`. After the merge,
 
 Table: string keys `PK` and `SK`; index `GSI1` with string keys `GSI1PK` and `GSI1SK`, all attributes projected; TTL attribute `expiresAt` in epoch seconds.
 
+Rules that match the deployed permissions:
+
+- No function uses the DynamoDB `Scan` action.
+- `events` and `admin-read` only read: `GetItem`, `BatchGetItem` and `Query`, including `GSI1`.
+- `admin-export` reads the same way and can also use `PutItem`, only for keys starting with `AUDIT#`.
+- `join`, `confirm`, `seat`, `admin-delete` and `cleanup` read and write items, including in transactions.
+- Email goes out through the SES v2 `SendEmail` call, from `MAIL_FROM`, with `SES_CONFIGURATION_SET`.
+- When an email cannot be sent, the log line contains the exact word `EMAIL_SEND_FAILED` and no personal data. An alarm counts it.
+
 The event record is created once per environment by a T4 script, `pnpm --filter @cloud-quezon/api run seed:event`, that reads its values from arguments. The runbook will explain it. Agents run it only against DynamoDB Local.
 
 Bounces and complaints: use the SES account suppression list, SES event metrics and alarms. No extra function.
@@ -52,6 +61,7 @@ Bounces and complaints: use the SES account suppression list, SES event metrics 
 - CloudFront error pages apply to the whole distribution, including the API. Only 404 may have one, and it must keep status 404. Never replace 403.
 - The firewall blocks with its standard 403 and an HTML body, because custom WAF responses need the Pro plan. API Gateway throttling still answers 429 with JSON. The site treats a 403 whose body is not the contract error shape as a firewall block and shows the `rateLimited` text. It checks this before calling `toApiError`, which stays unchanged.
 - Build settings for the site: `PUBLIC_SITE_ORIGIN`, `PUBLIC_CONTACT_EMAIL`, `PUBLIC_SOCIAL_LINKS`, `PUBLIC_DPO_NAME`, `PUBLIC_COGNITO_DOMAIN`, `PUBLIC_COGNITO_CLIENT_ID`. A missing value shows `TBA`.
+- `PUBLIC_COGNITO_DOMAIN` is a full origin, starting with `https://`. Sign-in uses the authorization code flow with PKCE and a scope that includes `openid`. The page sends the access token to the API.
 - Cognito redirects to `/admin` after both sign-in and sign-out.
 
 ## Running locally (T4 and T5 provide, T7 uses)
