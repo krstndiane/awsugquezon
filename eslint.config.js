@@ -34,6 +34,8 @@ export default defineConfig(
             'devicePixelRatio',
             'matchMedia',
             'addEventListener',
+            'dispatchEvent',
+            'Event',
             'requestAnimationFrame',
             'navigator',
             'window',

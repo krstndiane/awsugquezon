@@ -962,6 +962,7 @@ export async function start(words, onLost) {
       top = project(N.root.position.clone().add(V(0, 1.8, 0)));
     if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(44, Math.abs(top[1] - y) * 1.3))
       cheerAt = clock;
+    dispatchEvent(new Event('ninja'));
   });
   let clock = 0;
 

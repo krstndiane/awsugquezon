@@ -1,0 +1,169 @@
+/* Partners and sponsors: the night after the story, with fireflies. */
+#sponsors {
+  position: relative;
+  z-index: 6;
+  overflow: hidden;
+  padding: clamp(6rem, 13vw, 12rem) 5.5vw clamp(5rem, 11vw, 10rem);
+  color: var(--cream);
+  text-align: center;
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 50% 0,
+      color-mix(in srgb, var(--purple) 34%, transparent),
+      transparent
+    ),
+    var(--navy);
+}
+#sponsors::before,
+#sponsors::after {
+  content: '';
+  position: absolute;
+  inset: -20% 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, var(--orange) 1.5px, transparent 2.5px),
+    radial-gradient(circle, var(--cream) 1px, transparent 2px),
+    radial-gradient(circle, var(--cream) 1.5px, transparent 2.5px);
+  background-position:
+    40px 60px,
+    190px 210px,
+    330px 20px;
+  background-size:
+    410px 370px,
+    290px 330px,
+    530px 470px;
+  opacity: 0.4;
+  animation: fireflies 26s ease-in-out infinite alternate;
+}
+#sponsors::after {
+  background-position:
+    250px 190px,
+    60px 90px,
+    120px 290px;
+  opacity: 0.22;
+  animation-duration: 17s;
+  animation-direction: alternate-reverse;
+}
+@keyframes fireflies {
+  to {
+    transform: translate3d(26px, -70px, 0);
+  }
+}
+#sponsors > :is(h2, p, ul) {
+  position: relative;
+  z-index: 1;
+}
+#sponsors h2 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(2.3rem, 5.6vw, 5.4rem);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+#sponsors h2 span {
+  color: color-mix(in srgb, var(--purple) 72%, white);
+}
+#sponsors p {
+  max-width: 32rem;
+  margin: 1.3rem auto 0;
+  font-size: clamp(1.05rem, 1.45vw, 1.35rem);
+  font-weight: 600;
+  text-wrap: balance;
+}
+#sponsors ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(1rem, 6vw, 7rem);
+  margin: clamp(2.6rem, 6vw, 5.5rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+#sponsors li {
+  margin: 0;
+}
+.sponsor {
+  --glow: #4095f8;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding: 2rem 1.6rem;
+  border-radius: 1.5rem;
+}
+.sponsor.pdyn {
+  --glow: #f76800;
+}
+.sponsor::before {
+  content: '';
+  position: absolute;
+  inset: -35% -12%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--glow) 46%, transparent),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+.sponsor img {
+  position: relative;
+  width: auto;
+  height: clamp(4.6rem, 6.6vw, 6rem);
+  filter: grayscale(1) brightness(1.15);
+  opacity: 0.58;
+  transition:
+    filter 0.45s,
+    opacity 0.45s,
+    transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.tutorials-dojo:not(:hover, :focus-visible) img {
+  filter: grayscale(1) brightness(1.6);
+}
+.pdyn img:first-child {
+  height: clamp(3.8rem, 5.4vw, 5rem);
+}
+.pdyn img:last-child {
+  height: clamp(2.6rem, 3.8vw, 3.5rem);
+}
+.sponsor:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+.sponsor:is(:hover, :focus-visible) img {
+  filter: none;
+  opacity: 1;
+  transform: scale(1.06);
+}
+#sponsors :focus-visible {
+  outline-color: var(--orange);
+}
+/* Without a pointer there is nothing to hover, so the logos show their colors. */
+@media (hover: none) {
+  .sponsor:not(:hover, :focus-visible) img {
+    filter: none;
+    opacity: 1;
+  }
+  .sponsor::before {
+    opacity: 0.55;
+  }
+}
+@media (max-width: 40rem) {
+  #sponsors ul {
+    flex-direction: column;
+    gap: 2.2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sponsors::before,
+  #sponsors::after {
+    animation: none;
+  }
+  .sponsor img {
+    transition: none;
+  }
+  .sponsor:is(:hover, :focus-visible) img {
+    transform: none;
+  }
+}

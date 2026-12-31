@@ -2,6 +2,7 @@
 import { labels as l, errors } from '@cloud-quezon/content';
 import '../style.css';
 import Brand from './Brand.astro';
+import Sound from './Sound.astro';
 import Footer from './Footer.astro';
 import { logo } from '../lib/logo';
 interface Props {
@@ -11,8 +12,10 @@ interface Props {
   /** The page draws its own full-width layout. */
   bleed?: boolean;
   interactive?: boolean;
+  /** Private pages have no sounds. */
+  quiet?: boolean;
 }
-const { meta, home, wide, bleed, interactive } = Astro.props;
+const { meta, home, wide, bleed, interactive, quiet } = Astro.props;
 const links = [
   ['/events', l.nav.events],
   ['/join', l.nav.join],
@@ -35,7 +38,7 @@ const links = [
     <meta property="og:description" content={meta.description} />
     <meta property="og:type" content="website" />
     {home && <script is:inline src="/grove-gate.js" />}
-    {home && <link rel="preload" as="image" href="/grove.webp" />}
+    {home && <link rel="preload" as="image" href="/grove.webp" media="(min-width: 821px)" />}
   </head>
   <body>
     {!home && (
@@ -54,6 +57,7 @@ const links = [
                 {label}
               </a>
             ))}
+            {!quiet && <Sound />}
           </nav>
         </div>
       </header>

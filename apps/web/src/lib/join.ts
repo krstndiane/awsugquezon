@@ -2,6 +2,7 @@ import type { FieldErrorCode, JoinResponse } from '@cloud-quezon/contract';
 import { joinRequestSchema, toFieldErrors, routes } from './contract';
 import { form, errors, fill, type FieldName } from '@cloud-quezon/content';
 import { pages } from '@cloud-quezon/content/pages';
+import { prepare, sent, tap, trouble } from './sound';
 import { el, Failure, message, post } from './api';
 const signup = el<HTMLFormElement>('join');
 const button = el<HTMLButtonElement>('submit');
@@ -66,6 +67,7 @@ function show(fields: Record<string, FieldErrorCode>) {
   );
   for (const name of names) mark(name, fields[name]);
   summarize();
+  trouble();
   const first = wrong[0];
   if (first) return focus(first);
   problem.textContent = pages.join.error;
@@ -83,11 +85,14 @@ async function submit() {
   el('summary').hidden = true;
   const result = read();
   if (!result.success) return show(toFieldErrors(result.error));
+  prepare();
   button.disabled = true;
   button.textContent = form.submitting;
   el('progress').textContent = form.submitting;
   try {
     await post<JoinResponse>(routes.joinMember.path, result.data);
+    // The same sound for every accepted form, so it says nothing about the email address
+    sent();
     signup.reset();
     el('signup').hidden = true;
     el('pitch').hidden = true;
@@ -99,6 +104,7 @@ async function submit() {
     button.textContent = form.submit;
     if (error instanceof Failure && error.detail.code === 'VALIDATION_FAILED')
       return show(error.detail.fields);
+    trouble();
     problem.textContent = message(error, pages.join.error);
     problem.focus();
   } finally {
@@ -118,6 +124,9 @@ signup.addEventListener('input', (event) => {
     check(name);
     summarize();
   }
+});
+signup.addEventListener('change', (event) => {
+  if (/radio|checkbox/.test((event.target as HTMLInputElement).type)) tap();
 });
 signup.addEventListener('focusout', (event) => {
   const name = fieldOf(event);

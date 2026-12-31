@@ -9,7 +9,7 @@ const p = seat ? pages.seat : pages.confirm;
 const c = pages.seat.cancel;
 ---
 
-<Layout meta={p.meta} interactive>
+<Layout quiet meta={p.meta} interactive>
   <div id="ticket" data-seat={String(seat)} data-contact={import.meta.env.PUBLIC_CONTACT_EMAIL}>
     <div aria-live="polite">
       <h1 tabindex="-1" id="heading">

@@ -39,7 +39,7 @@ Instructions: `docs/UPDATE_01.md` (from Dia, 2027-01-01). Order: finish and merg
 
 - Dia chose claude-opus-5-6 to build U2, because gpt-6.3-astra still has no credits (2027-01-01). Sonnet therefore does U4.
 - The update stays in the existing Orca run, so mail about T4 and T6 keeps reaching the lead.
-- Dia chose the 3D design on `grove-home` as the website (2027-01-01), with the logo, without the core team, and with a better Join page. The lead built it there, so it replaces U2 apart from the sounds, which are not built. The home page is about 275 KB, over the 200 KB target; Dia had been told about 250 KB. Its check allows 280 KB for that page only. The T7 browser tests still need updating for it.
+- Dia chose the 3D design on `grove-home` as the website (2027-01-01), with the logo, without the core team, and with a better Join page. The lead built it there, so it replaces U2, including the sounds. Dia also asked for the footer columns and a sponsors section with Tutorials Dojo and PDYN Technologies. The home page is about 275 KB, over the 200 KB target; Dia had been told about 250 KB. Its check allows 280 KB for that page only. The T7 browser tests still need updating for it.
 - Joining is free. Whether the kickoff has an entrance fee is not decided, so no page may say it is free.
 - Join success step 2 is "Follow the steps in the email.", because an already registered address has nothing to confirm. `timeNote` stays hidden until someone measures the time.
 - For the runbook: link preview tags need the absolute site address once Dia chooses the domain.

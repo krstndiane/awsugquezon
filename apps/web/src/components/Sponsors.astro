@@ -1,0 +1,31 @@
+---
+import { fill } from '@cloud-quezon/content';
+import { pages } from '@cloud-quezon/content/pages';
+import { sponsors } from '../lib/sponsors';
+import '../sponsors.css';
+const { sponsors: p } = pages.home;
+---
+
+<section id="sponsors" aria-labelledby="sponsors-title">
+  <h2 id="sponsors-title">
+    {p.heading[0]} <span>{p.heading[1]}</span>
+  </h2>
+  <p>{p.text}</p>
+  <ul>
+    {sponsors.map(({ id, name, url, images }) => (
+      <li>
+        <a
+          class={'sponsor ' + id}
+          href={url}
+          target="_blank"
+          rel="noopener"
+          aria-label={fill(p.visit, { name })}
+        >
+          {images.map((image) => (
+            <img {...image} alt="" loading="lazy" />
+          ))}
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>

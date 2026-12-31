@@ -1,6 +1,8 @@
 ---
 import Layout from '../components/Layout.astro';
 import Brand from '../components/Brand.astro';
+import Sponsors from '../components/Sponsors.astro';
+import Sound from '../components/Sound.astro';
 import Ninja from '../components/Ninja.astro';
 import { labels as l } from '@cloud-quezon/content';
 import { pages } from '@cloud-quezon/content/pages';
@@ -112,9 +114,11 @@ const s = p.story;
           <a href="#kick" data-a="56" data-b="72">
             {l.nav.events}
           </a>
+          <a href="#sponsors">{l.footer.links.sponsors}</a>
           <a href="#grow" data-a="88" data-b="101">
             {l.nav.join}
           </a>
+          <Sound />
         </nav>
       </div>
 
@@ -127,5 +131,6 @@ const s = p.story;
       </p>
     </div>
   </div>
+  <Sponsors />
 </Layout>
 <script src="../lib/grove.ts"></script>

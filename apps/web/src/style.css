@@ -125,6 +125,34 @@ header nav [aria-current] {
   width: 48px;
   height: 48px;
 }
+.sound {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+.sound:hover {
+  color: var(--navy);
+  background: var(--orange);
+}
+.sound svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.sound .body {
+  fill: currentcolor;
+  stroke-linejoin: round;
+}
+.sound[aria-pressed='true'] .off,
+.sound[aria-pressed='false'] .waves {
+  display: none;
+}
 a:hover,
 [aria-current] {
   text-decoration: underline;

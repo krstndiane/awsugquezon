@@ -448,6 +448,13 @@ html:not(.grove) #seed {
   animation: none;
 }
 @media (max-width: 820px) {
+  /* The upright picture matches the first frame of the story on a phone. */
+  .grove #stage {
+    background-image: url('/join.webp');
+  }
+  #grove-nav .brand span {
+    max-width: 9em;
+  }
   #grove-nav nav a:not([href='#grow']) {
     display: none;
   }

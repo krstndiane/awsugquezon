@@ -48,6 +48,7 @@ Fill configuration values from settings. Use `TBA` when a value is not decided.
 | `{{placesTaken}}`, `{{limit}}`                    | Seat count and limit           | Event data                          |
 | `{{minutes}}`                                     | Minutes to fill in the form    | Measured; leave the line out if not |
 | `{{step}}`, `{{total}}`                           | Join group number and count    | Website                             |
+| `{{name}}`                                        | Sponsor's name                 | Website                             |
 | `{{count}}`                                       | Answers that need attention    | Website, 2 or more                  |
 | `{{fullName}}`                                    | Member's stored name           | Member record                       |
 | `{{eventName}}`, `{{eventDate}}`, `{{eventTime}}` | Event details in emails        | Event data                          |

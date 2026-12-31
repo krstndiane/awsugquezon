@@ -53,5 +53,10 @@
     "text": "Learn about the wider community in the Philippines.",
     "linkLabel": "Visit awsug.ph",
     "url": "https://awsug.ph"
+  },
+  "sponsors": {
+    "heading": ["Partners &", "Sponsors"],
+    "text": "Thank you to the companies that support our community.",
+    "visit": "{{name}} on Facebook"
   }
 }
