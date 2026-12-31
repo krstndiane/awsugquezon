@@ -34,7 +34,8 @@ Instructions: `docs/UPDATE_01.md` (from Dia, 2027-01-01). Order: finish and merg
 | U2 Logo, page removal, Join, sound | gpt-6.3-astra, no credits on 2027-01-01 | not created | Waits for U1, T7 and Dia's choice of model |
 | U3 Tests | claude-opus-5-6 | not created | Waits for U1 and T7 |
 | U4 Review | depends on who builds U2 | not created | Waits for U2 and U3 |
-| Final review of T6 | claude-sonnet-5-6 | `task_1c0e28282799` | Running |
+| Final review of T6 | claude-sonnet-5-6 | `task_1c0e28282799` | Approved at 9fe7dc8; small follow-ups being closed in `task_43d0eac5207e` |
+| Final review of T4 | claude-sonnet-5-6 | see Orca | Running on 33857c2, which passed two full test runs (269 of 269) |
 
 - The update stays in the existing Orca run, so mail about T4 and T6 keeps reaching the lead.
 - The 3D home page on the local branch `grove-home` is not part of the update: it is over the 200 KB limit and shows the core team. It stays unmerged unless Dia asks for it.
