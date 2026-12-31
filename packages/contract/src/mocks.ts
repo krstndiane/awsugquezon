@@ -53,7 +53,7 @@ export const mockJoinRequest: JoinRequest = {
   municipality: 'tayabas_city',
   awsExperience: 'beginner',
   topicInterest: 'Hosting a website, serverless',
-  isUnder18: false,
+  age: 29,
   attendKickoff: true,
   privacyConsent: true,
   emailUpdates: true,
@@ -86,7 +86,7 @@ const members: Member[] = [
     municipality: 'sariaya',
     awsExperience: 'none',
     topicInterest: null,
-    isUnder18: false,
+    age: 34,
     attendKickoff: false,
     emailUpdates: false,
     privacyNoticeVersion: 'mock-notice-version',
@@ -104,7 +104,7 @@ const members: Member[] = [
     municipality: 'tayabas_city',
     awsExperience: 'beginner',
     topicInterest: 'Hosting a website, serverless',
-    isUnder18: false,
+    age: 21,
     attendKickoff: true,
     emailUpdates: true,
     privacyNoticeVersion: 'mock-notice-version',
@@ -122,7 +122,7 @@ const members: Member[] = [
     municipality: 'outside_quezon',
     awsExperience: 'certified',
     topicInterest: '=Security',
-    isUnder18: false,
+    age: 41,
     attendKickoff: true,
     emailUpdates: false,
     privacyNoticeVersion: 'mock-notice-version',
@@ -144,7 +144,7 @@ const waitingRegistrant: Registrant = {
   registeredAt: '2027-01-12T04:00:00.000Z',
 };
 
-const csvCell = (value: string | boolean | null) => {
+const csvCell = (value: string | number | boolean | null) => {
   const text = String(value ?? '');
   const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;

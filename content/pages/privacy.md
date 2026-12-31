@@ -1,4 +1,4 @@
-**Draft for legal review.** Version 2027-01-01-draft.
+**Draft for legal review.** Version 2027-01-01-draft-2.
 
 This notice explains how AWS User Group Quezon uses your personal information. We are a volunteer community in Quezon Province. If you have a question, email {{contactEmail}}.
 
@@ -14,12 +14,12 @@ When you join, we ask for:
 - your city or municipality, or that you live outside Quezon Province
 - your experience with AWS
 - topics you want to learn about, if you want to tell us
-- whether you are under 18
+- your age
 - whether you want a kickoff seat
 - your agreement to this notice, with its version and the time you agreed
 - whether you want email updates
 
-Your age group and education are sensitive personal information under Philippine law, so we take extra care with them.
+Your age and education are sensitive personal information under Philippine law, so we take extra care with them.
 
 We also keep your membership status and your event seat status. Like most websites, our systems process technical details, such as your IP address, to deliver pages and block abuse.
 

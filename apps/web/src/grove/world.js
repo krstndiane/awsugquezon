@@ -893,7 +893,7 @@ export function buildWorld(scene, q) {
     }
   });
 
-  /* white egrets crossing the field, the way they do over Quezon's rice land */
+  /* white egrets crossing the field, the way they do over Quezon's rice land; none close to the lens */
   {
     const n = 34,
       g = new THREE.BufferGeometry(),
@@ -905,16 +905,16 @@ export function buildWorld(scene, q) {
       P.push(
         0,
         0,
-        0.45,
+        0.3,
         0,
         0,
-        -0.4,
+        -0.22,
         s * 1.15,
         0,
         -0.05,
         0,
         0,
-        0.45,
+        0.3,
         s * 1.15,
         0,
         -0.05,
@@ -937,7 +937,7 @@ export function buildWorld(scene, q) {
         .replace('#include <common>', '#include <common>\nattribute float flap;uniform float uT;')
         .replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\nfloat bp=instanceMatrix[3].x*.37+instanceMatrix[3].z*.21; float glide=smoothstep(-.2,.5,sin(uT*.45+bp)); transformed.y+=flap*sin(uT*5.2+bp)*(.25+.75*glide);',
+          '#include <begin_vertex>\nfloat bp=instanceMatrix[3].x*.37+instanceMatrix[3].z*.21; float glide=smoothstep(-.2,.5,sin(uT*.45+bp)); transformed.y+=flap*sin(uT*5.2+bp)*(.25+.75*glide); transformed*=smoothstep(48.,85.,-(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).z);',
         );
     };
     const m = new THREE.InstancedMesh(g, mat, n);

@@ -26,8 +26,9 @@
     },
     "mission": "Our mission is to help people in Quezon Province learn about AWS, meet others who share the interest, and grow their cloud careers.",
     "plans": {
-      "heading": "1 to 2 events a month",
-      "text": "We plan to be a local chapter of AWS User Group Philippines."
+      "heading": "From coconut roots to",
+      "highlight": "cloud heights",
+      "text": "Bridging opportunities to Quezon talents"
     },
     "kickoff": {
       "heading": "Kickoff",
@@ -44,7 +45,8 @@
     "missionLabel": "Mission",
     "welcome": {
       "heading": "Who can join",
-      "people": ["Professionals", "Students", "Educators", "And you"]
+      "people": ["Professionals", "Students", "Educators"],
+      "you": ["And", "you"]
     }
   },
   "pictureAlt": "A cartoon ninja with a coconut head resting on the trunk of a palm tree.",

@@ -107,10 +107,13 @@
       "help": "Up to 200 characters.",
       "errors": { "tooLong": "Use 200 characters or fewer." }
     },
-    "isUnder18": {
-      "label": "Are you under 18?",
-      "help": "If yes, ask a parent or guardian to read the privacy notice with you and agree before you sign up.",
-      "errors": { "required": "Choose yes or no." }
+    "age": {
+      "label": "How old are you?",
+      "help": "Because you are under 18, ask a parent or guardian to read the privacy notice with you and agree before you sign up.",
+      "errors": {
+        "required": "Enter your age.",
+        "invalid": "Enter your age as a whole number, like 21."
+      }
     },
     "attendKickoff": {
       "label": "Do you want a seat at the kickoff on January 22, 2027?",

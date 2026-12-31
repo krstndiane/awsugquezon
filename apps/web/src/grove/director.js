@@ -495,15 +495,57 @@ export async function start(words, onLost) {
 
   /* ---------- words that live inside the grove ---------- */
   const FF = 'Montserrat,sans-serif';
-  const word = (lines, w, h, color) =>
+  // Letters with depth: a soft shadow on the scene, a dark side below, a lit face and a thin bright rim
+  const CREAM = ['#ffffff', '#fffaf0', '#f3e4c8'],
+    GOLD = ['#ffe3a3', '#ffab2e', '#f07c00'];
+  const word = (lines, w, h) =>
     canvas(w, h, (x) => {
-      x.fillStyle = color;
-      x.textAlign = 'center';
-      x.textBaseline = 'alphabetic';
-      lines.forEach(([s, size, y, wt = 800, sp = -0.03, dx = 0]) => {
-        x.font = `${wt} ${size}px ${FF}`;
-        x.letterSpacing = `${size * sp}px`;
-        x.fillText(s, w / 2 + dx, y);
+      const [f, r] = [0, 1].map(() => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c.getContext('2d');
+      });
+      lines.forEach(([s, size, y, wt = 800, sp = -0.03, dx = 0, tone = CREAM]) => {
+        for (const c of [x, f, r]) {
+          c.font = `${wt} ${size}px ${FF}`;
+          c.letterSpacing = `${size * sp}px`;
+          c.textAlign = 'center';
+        }
+        const px = w / 2 + dx,
+          top = y - size * 0.72,
+          deep = Math.max(3, Math.round(size * 0.035));
+        const fade = (stops) => {
+          const G = f.createLinearGradient(0, top, 0, y);
+          stops.forEach((c, i) => G.addColorStop(i / (stops.length - 1), c));
+          return G;
+        };
+        x.save();
+        x.shadowColor = 'rgb(16 12 30 / 55%)';
+        x.shadowBlur = size * 0.11;
+        x.shadowOffsetY = size * 0.05;
+        x.fillStyle = '#2b1a2e';
+        x.fillText(s, px, y + deep);
+        x.restore();
+        for (let d = deep; d > 0; d--) {
+          x.fillStyle = tone === GOLD ? '#7a3300' : '#6d4a35';
+          x.fillText(s, px, y + d);
+        }
+        f.clearRect(0, 0, w, h);
+        f.globalCompositeOperation = 'source-over';
+        f.fillStyle = fade(tone);
+        f.fillText(s, px, y);
+        // The rim is what is left of a bright copy after the same letters, a little lower, are cut out
+        r.globalCompositeOperation = 'source-over';
+        r.clearRect(0, 0, w, h);
+        r.fillStyle = '#fff';
+        r.fillText(s, px, y);
+        r.globalCompositeOperation = 'destination-out';
+        r.fillText(s, px, y + Math.max(2, size * 0.014));
+        f.globalAlpha = 0.9;
+        f.drawImage(r.canvas, 0, 0);
+        f.globalAlpha = 1;
+        x.drawImage(f.canvas, 0, 0);
       });
     });
   const title = new THREE.Mesh(
@@ -516,7 +558,6 @@ export async function start(words, onLost) {
         ],
         2048,
         1024,
-        '#fbf5e9',
       ),
       transparent: true,
       fog: false,
@@ -538,12 +579,11 @@ export async function start(words, onLost) {
       new THREE.MeshBasicMaterial({
         map: word(
           [
-            [l[0], 330, 300, 800, -0.04],
-            [l[1], 158, 480, 700],
+            [l[0], 350, 300, 800, -0.04, 0, GOLD],
+            [l[1], 148, 480, 700],
           ],
           1200,
           600,
-          '#fbf5e9',
         ),
         transparent: true,
         fog: false,

@@ -48,7 +48,7 @@ describe('membership form', () => {
       'organization',
       'municipality',
       'awsExperience',
-      'isUnder18',
+      'age',
       'attendKickoff',
       'privacyConsent',
     ];
@@ -69,7 +69,13 @@ describe('membership form', () => {
     ['organization', 'a'.repeat(121), 'tooLong'],
     ['municipality', 'Lucena City', 'invalid'],
     ['topicInterest', 'a'.repeat(201), 'tooLong'],
-    ['isUnder18', 'no', 'invalid'],
+    ['age', 'twenty', 'invalid'],
+    ['age', '20', 'invalid'],
+    ['age', 0, 'invalid'],
+    ['age', -5, 'invalid'],
+    ['age', 121, 'invalid'],
+    ['age', 17.5, 'invalid'],
+    ['age', null, 'required'],
     ['privacyConsent', false, 'required'],
   ])('%s: %j gives %s', (field, value, code) => {
     expect(errorsFor({ ...mockJoinRequest, [field]: value })).toEqual({ [field]: code });

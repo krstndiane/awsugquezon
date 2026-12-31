@@ -21,6 +21,22 @@ body {
   padding: 0;
   list-style: none;
 }
+/* The same lit, golden letters as Learn, Meet and Grow. */
+.glow {
+  color: #ffb638;
+  background: linear-gradient(#ffe3a3 18%, #ffab2e 52%, #f07c00 86%) text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.028em 0 #7a3300) drop-shadow(0 0.05em 0.09em rgb(16 12 30 / 45%));
+}
+#welcome .glow {
+  color: #c25400;
+  background-image: linear-gradient(#ff9d1c 22%, #e56a00 82%);
+}
+@media (forced-colors: active) {
+  .glow {
+    -webkit-text-fill-color: currentcolor;
+  }
+}
 .lead {
   max-width: 34em;
   font-size: clamp(1.06rem, 1.45vw, 1.75rem);
@@ -55,6 +71,13 @@ body {
   font-size: calc(10.7 * var(--t));
   letter-spacing: -0.03em;
   line-height: 1;
+}
+#stage h1 {
+  text-shadow:
+    0 0.012em 0 #6d4a35,
+    0 0.024em 0 #6d4a35,
+    0 0.036em 0 #6d4a35,
+    0 0.07em 0.12em rgb(16 12 30 / 50%);
 }
 #stage h1 span,
 #stage h1 strong {
@@ -334,6 +357,11 @@ html:not(.grove) #seed {
   left: auto;
   max-width: 24rem;
 }
+.grove #plan h2 .glow {
+  display: inline-block;
+  margin-bottom: -0.2em;
+  padding-bottom: 0.2em;
+}
 .grove #plan h2 {
   max-width: 9em;
   margin-bottom: 0.35em;
@@ -496,5 +524,11 @@ html:not(.grove) #seed {
     background:
       linear-gradient(rgb(12 18 30 / 45%), transparent 12%, transparent 52%, var(--navy) 74%),
       url('/grove.webp') top / auto 75% no-repeat;
+  }
+}
+/* Beside the words around the trunk, not over them. */
+@media (min-width: 821px) {
+  .grove #mission {
+    max-width: min(24rem, 23vw);
   }
 }

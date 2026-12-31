@@ -10,13 +10,13 @@ const check = name === 'privacyConsent' || name === 'emailUpdates';
 const required = name !== 'emailUpdates' && name !== 'topicInterest';
 // Long lists stay a menu; short ones are shown in full as large tiles.
 const options =
-  name === 'attendKickoff' || name === 'isUnder18'
+  name === 'attendKickoff'
     ? { true: f.yes, false: f.no }
     : 'options' in field && name !== 'municipality'
       ? field.options
       : undefined;
 // The note for guardians appears under the answer that needs it.
-const note = name === 'isUnder18';
+const note = name === 'age';
 const description = `${help ? name + '-help ' : ''}${name}-error`;
 const complete = { fullName: 'name', email: 'email', organization: 'organization' };
 ---
@@ -34,7 +34,7 @@ const complete = { fullName: 'name', email: 'email', organization: 'organization
   )}
   {help && !note && <small id={name + '-help'}>{help}</small>}
   {options ? (
-    <div class:list={['tiles', { short: name === 'attendKickoff' || name === 'isUnder18' }]}>
+    <div class:list={['tiles', { short: name === 'attendKickoff' }]}>
       {Object.entries(options).map(([value, label], i) => (
         <label class="choice">
           <input
@@ -77,7 +77,9 @@ const complete = { fullName: 'name', email: 'email', organization: 'organization
       type={name === 'email' ? 'email' : 'text'}
       name={name}
       id={name}
-      autocomplete={complete[name as keyof typeof complete]}
+      inputmode={name === 'age' ? 'numeric' : undefined}
+      maxlength={name === 'age' ? 3 : undefined}
+      autocomplete={complete[name as keyof typeof complete] ?? 'off'}
       required
       aria-describedby={description}
     />

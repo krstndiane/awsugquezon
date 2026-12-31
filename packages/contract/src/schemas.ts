@@ -27,6 +27,10 @@ const line = () =>
 const choice = <const T extends readonly [string, ...string[]]>(values: T) =>
   z.enum(values, { error: requiredOrInvalid });
 
+/** Age in whole years, as a number. */
+const age = () =>
+  z.int({ error: requiredOrInvalid }).min(1, { error: 'invalid' }).max(120, { error: 'invalid' });
+
 const yesOrNo = () => z.boolean({ error: requiredOrInvalid });
 
 const timestamp = z.iso.datetime({ error: 'invalid' });
@@ -63,7 +67,7 @@ export const joinRequestSchema = z.object({
   awsExperience: choice(awsExperienceLevels),
   /** An empty string means no answer. */
   topicInterest: line().max(200, { error: 'tooLong' }).optional(),
-  isUnder18: yesOrNo(),
+  age: age(),
   attendKickoff: yesOrNo(),
   privacyConsent: z.literal(true, { error: 'required' }),
   emailUpdates: yesOrNo().default(false),
@@ -156,7 +160,8 @@ export const memberSchema = z.object({
   municipality: z.enum(municipalities),
   awsExperience: z.enum(awsExperienceLevels),
   topicInterest: z.string().nullable(),
-  isUnder18: z.boolean(),
+  /** The age the person gave when signing up. */
+  age: z.int().min(1).max(120),
   attendKickoff: z.boolean(),
   emailUpdates: z.boolean(),
   privacyNoticeVersion: z.string().min(1),

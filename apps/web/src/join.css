@@ -100,6 +100,9 @@ aside .lead {
   border-radius: 0.9rem;
   min-height: 56px;
 }
+#age {
+  width: 7rem;
+}
 .pair {
   display: grid;
   gap: 0 1.4rem;

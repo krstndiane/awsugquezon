@@ -121,7 +121,7 @@ Use one secondary index to list members by status and date, and to read a waitin
 | `municipality` | Yes | Quezon Province municipalities and cities, plus `outside_quezon` |
 | `awsExperience` | Yes | `none`, `beginner`, `working`, `certified` |
 | `topicInterest` | No | up to 200 characters |
-| `isUnder18` | Yes | true or false |
+| `age` | Yes | whole number from 1 to 120 (Dia replaced `isUnder18` with it on 2027-01-01) |
 | `attendKickoff` | Yes | true or false |
 | `privacyConsent` | Yes | must be true; save the notice version and time |
 | `emailUpdates` | No | false unless the person ticks it |

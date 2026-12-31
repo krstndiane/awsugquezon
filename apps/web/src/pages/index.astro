@@ -41,7 +41,9 @@ const s = p.story;
       </section>
 
       <section class="p" id="plan" data-in="45.5" data-out="54.5">
-        <h2>{s.plans.heading}</h2>
+        <h2>
+          {s.plans.heading} <span class="glow">{s.plans.highlight}</span>
+        </h2>
         <p class="lead">{s.plans.text}</p>
       </section>
 
@@ -85,6 +87,11 @@ const s = p.story;
                   <b>{who}</b>
                 </li>
               ))}
+              <li>
+                <b>
+                  {s.welcome.you[0]} <span class="glow">{s.welcome.you[1]}</span>
+                </b>
+              </li>
             </ul>
             <p>
               {p.philippines.text} <a href={p.philippines.url}>{p.philippines.linkLabel}</a>

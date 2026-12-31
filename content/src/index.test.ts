@@ -56,7 +56,7 @@ test('the form covers every field in the brief, each with a label', () => {
       'municipality',
       'awsExperience',
       'topicInterest',
-      'isUnder18',
+      'age',
       'attendKickoff',
       'privacyConsent',
       'emailUpdates',

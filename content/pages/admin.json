@@ -27,7 +27,7 @@
       "municipality": "City or municipality",
       "awsExperience": "AWS experience",
       "topicInterest": "Topics",
-      "isUnder18": "Under 18",
+      "age": "Age at sign-up",
       "attendKickoff": "Wants kickoff",
       "emailUpdates": "Email updates",
       "status": "Status",

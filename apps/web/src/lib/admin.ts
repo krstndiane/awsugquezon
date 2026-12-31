@@ -65,7 +65,7 @@ function memberRow(member: Member) {
     municipality: f.municipality.options[member.municipality],
     awsExperience: f.awsExperience.options[member.awsExperience],
     topicInterest: member.topicInterest ?? '—',
-    isUnder18: yn(member.isUnder18),
+    age: String(member.age),
     attendKickoff: yn(member.attendKickoff),
     emailUpdates: yn(member.emailUpdates),
     createdAt: new Date(member.createdAt).toLocaleDateString('en-PH', {

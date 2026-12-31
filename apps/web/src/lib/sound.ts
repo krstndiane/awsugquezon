@@ -8,6 +8,7 @@ const KEY = 'sound';
 let choice: boolean | undefined;
 let context: AudioContext | undefined;
 let playing: GainNode | undefined;
+let latest = 0;
 
 export function isOn() {
   if (choice === undefined) {
@@ -35,26 +36,49 @@ function hush() {
   playing.gain.setTargetAtTime(0, context.currentTime, 0.006);
   playing = undefined;
 }
-/** Starts the audio inside the person's action, for a sound that follows after waiting. */
+/** Starts the audio inside the person's action, so a sound can follow at once or after waiting. */
 export function prepare() {
   if (!isOn()) return undefined;
   try {
-    context ??= new AudioContext();
-    if (context.state === 'suspended') context.resume().catch(() => undefined);
+    if (!context || context.state === 'closed') context = new AudioContext();
+    // The browser pauses audio by itself: after sleep, a call, or a change of headphones
+    if (context.state !== 'running') context.resume().catch(() => undefined);
     return context;
   } catch {
     return undefined;
   }
 }
-function play(notes: Note[]) {
+/** Late enough that a busy page cannot cut off the start of a note, too early to notice. */
+const LEAD = 0.04;
+/** Audio that has not moved by now is stuck. */
+const STUCK = 500;
+
+function play(notes: Note[], again = true) {
   const audio = prepare();
   if (!audio) return;
+  hush();
+  const id = ++latest;
+  const before = audio.currentTime;
+  const start = () => {
+    if (id === latest && isOn()) schedule(audio, notes);
+  };
+  if (audio.state === 'running') start();
+  else audio.resume().then(start, () => undefined);
+  setTimeout(() => {
+    if (audio !== context || audio.currentTime > before) return;
+    // It never started, so nothing was heard: replace it and play this sound once more
+    context = undefined;
+    playing = undefined;
+    if (audio.state !== 'closed') audio.close().catch(() => undefined);
+    if (again && id === latest) play(notes, false);
+  }, STUCK);
+}
+function schedule(audio: AudioContext, notes: Note[]) {
   try {
-    hush();
     const out = audio.createGain();
     out.connect(audio.destination);
     playing = out;
-    const start = audio.currentTime + 0.005;
+    const start = audio.currentTime + LEAD;
     for (const { at, from, to = from, length, gain } of notes) {
       const tone = audio.createOscillator();
       const level = audio.createGain();

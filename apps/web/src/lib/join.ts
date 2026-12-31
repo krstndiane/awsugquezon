@@ -19,8 +19,9 @@ const inputs = (name: string) =>
 function read() {
   const data = new FormData(signup);
   const input: Record<string, unknown> = Object.fromEntries(data);
-  for (const name of ['attendKickoff', 'isUnder18'])
-    if (data.has(name)) input[name] = data.get(name) === 'true';
+  if (data.has('attendKickoff')) input.attendKickoff = data.get('attendKickoff') === 'true';
+  const age = el<HTMLInputElement>('age').value.trim();
+  input.age = /^\d+$/.test(age) ? Number(age) : age;
   for (const name of ['privacyConsent', 'emailUpdates']) input[name] = data.has(name);
   return joinRequestSchema.safeParse(input);
 }
@@ -113,12 +114,17 @@ async function submit() {
 }
 const fieldOf = (event: Event) =>
   names.find((name) => name === (event.target as HTMLInputElement).name);
+/** The note for people under 18. One digit may be the start of a higher age, so wait for the rest. */
+function guardian(event: Event) {
+  const value = (event.target as HTMLInputElement).value.trim();
+  const minor = /^\d+$/.test(value) && Number(value) > 0 && Number(value) < 18;
+  if (!minor || value.length > 1 || event.type === 'change') el('age-help').hidden = !minor;
+}
 signup.addEventListener('input', (event) => {
   const name = fieldOf(event);
   if (!name) return;
   touched.add(name);
-  if (name === 'isUnder18')
-    el('isUnder18-help').hidden = (event.target as HTMLInputElement).value !== 'true';
+  if (name === 'age') guardian(event);
   // An error goes away as soon as the answer is right, and never appears while typing
   if (el(name + '-error').textContent) {
     check(name);
@@ -126,6 +132,7 @@ signup.addEventListener('input', (event) => {
   }
 });
 signup.addEventListener('change', (event) => {
+  if (fieldOf(event) === 'age') guardian(event);
   if (/radio|checkbox/.test((event.target as HTMLInputElement).type)) tap();
 });
 signup.addEventListener('focusout', (event) => {

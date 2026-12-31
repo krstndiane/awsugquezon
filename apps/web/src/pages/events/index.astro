@@ -1,19 +1,40 @@
 ---
 import Layout from '../../components/Layout.astro';
 import Places from '../../components/Places.astro';
-import Details from '../../components/Details.astro';
+import { labels } from '@cloud-quezon/content';
 import { pages } from '@cloud-quezon/content/pages';
+import '../../events.css';
 const p = pages.events;
 ---
 
-<Layout meta={p.meta} interactive>
-  <h1>{p.heading}</h1>
-  <p class="intro">{p.intro}</p>
-  <section id="listing">
-    <h2>{pages.event.heading}</h2>
-    <p>{pages.event.summary}</p>
-    <Details />
-    <a href="/events/kickoff-2027">{p.detailsLink}</a>
-  </section>
-  <Places />
+<Layout meta={p.meta} interactive wide>
+  <div id="events">
+    <div>
+      <h1>{p.heading}</h1>
+      <p class="intro">{p.intro}</p>
+    </div>
+    <article class="card">
+      <div id="listing">
+        <img src="/kickoff.webp" alt="" width="800" height="450" />
+        <dl>
+          <div class="date">
+            <dt>{labels.event.date}</dt>
+            <dd>{pages.event.details.date}</dd>
+          </div>
+          <div class="time">
+            <dt>{labels.event.time}</dt>
+            <dd id="time">{labels.tba}</dd>
+          </div>
+          <div class="venue">
+            <dt>{labels.event.venue}</dt>
+            <dd id="venue">{labels.tba}</dd>
+          </div>
+        </dl>
+        <h2>{pages.event.heading}</h2>
+        <p>{pages.event.summary}</p>
+      </div>
+      <Places />
+      <a href="/events/kickoff-2027">{p.detailsLink}</a>
+    </article>
+  </div>
 </Layout>
