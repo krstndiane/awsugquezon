@@ -6,7 +6,8 @@ import {
   aws_wafv2 as wafv2,
 } from 'aws-cdk-lib';
 import type { Construct } from 'constructs';
-import { requireRealDomain, type Stage } from './config.ts';
+import type { Stage } from './config.ts';
+import { requireRealDomain } from './guards.ts';
 
 /**
  * API requests allowed from one IP address in 5 minutes. A school or mobile network can put many

@@ -1,4 +1,5 @@
 name: Deploy
+run-name: Deploy ${{ inputs.commit || github.sha }} to ${{ inputs.stage }}
 
 # Started by hand. The deploy job then waits until a required reviewer of the chosen GitHub
 # environment approves it. infra/README.md explains the setup.
@@ -11,7 +12,7 @@ on:
         options: [preview, production]
         required: true
       commit:
-        description: Full commit hash from main. Empty means the newest. Use an older one to roll back.
+        description: Full commit hash of a state of main. Empty means the newest. Use an older one to roll back.
         type: string
         required: false
 
@@ -31,15 +32,29 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Accept only commits that are on main
+      # A merged pull request also brings its own commits, which nobody reviewed one by one. The
+      # first-parent line has only the states that main itself went through.
+      - name: Accept only states of main
         id: commit
         env:
           REQUESTED: ${{ inputs.commit || github.sha }}
+          STAGE: ${{ inputs.stage }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           [[ "$REQUESTED" =~ ^[0-9a-f]{40}$ ]] || { echo 'Use the full 40-character hash.'; exit 1; }
-          git merge-base --is-ancestor "$REQUESTED" origin/main
-          git checkout --detach "$REQUESTED"
+          git rev-list --first-parent origin/main > "$RUNNER_TEMP/main-commits"
+          grep -qx "$REQUESTED" "$RUNNER_TEMP/main-commits" || { echo 'Not a state of main.'; exit 1; }
+          git checkout --quiet --detach "$REQUESTED"
           echo "commit=$REQUESTED" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Deploy to $STAGE"
+            echo
+            echo "Check this before approving. Newer commits on main that this leaves out: $(git rev-list --first-parent --count "$REQUESTED..origin/main")"
+            echo
+            git show --no-patch --format='    %H%n    %cI%n    %s' "$REQUESTED"
+            echo
+            echo "[Changes in this commit]($REPOSITORY_URL/commit/$REQUESTED), [compared with main]($REPOSITORY_URL/compare/$REQUESTED...main)"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -52,6 +67,7 @@ jobs:
       - run: pnpm --filter @cloud-quezon/infra run synth
 
   deploy:
+    name: Deploy ${{ needs.check.outputs.commit }} to ${{ inputs.stage }}
     needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -84,6 +100,7 @@ jobs:
           # Secrets only so that public logs hide them.
           AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          PREVIEW_RECIPIENTS: ${{ secrets.PREVIEW_RECIPIENTS }}
           SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
           HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
           MAIL_FROM: ${{ vars.MAIL_FROM }}

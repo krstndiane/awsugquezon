@@ -1,17 +1,21 @@
-import { Annotations, type Stack } from 'aws-cdk-lib';
-
 export const region = 'ap-southeast-1';
 /** CloudFront certificates and web ACLs exist only in this region. */
 export const edgeRegion = 'us-east-1';
 
 export type StageName = 'preview' | 'production';
+export const stageNames: readonly StageName[] = ['preview', 'production'];
+
+export function stackIds(stage: StageName) {
+  const prefix = `CloudQuezon-${stage === 'production' ? 'Production' : 'Preview'}`;
+  return { edge: `${prefix}-Edge`, data: `${prefix}-Data`, app: `${prefix}-App` };
+}
 
 /** Applies to application and API access logs. The final period is Dia's decision. */
 export const logRetentionDays = 30;
 
-const placeholderDomain = 'example.org';
-const placeholderZoneId = 'Z00000000PLACEHOLDER';
-const placeholderAlertEmail = 'alerts@example.org';
+export const placeholderDomain = 'example.org';
+export const placeholderZoneId = 'Z00000000PLACEHOLDER';
+export const placeholderAlertEmail = 'alerts@example.org';
 
 export interface Settings {
   /** Undefined for tests and for synth without an AWS account. */
@@ -23,6 +27,10 @@ export interface Settings {
   alertEmail: string;
   /** The start of the OIDC subject GitHub sends, including its fixed owner and repository IDs. */
   githubSubjectPrefix: string;
+  /** GitHub environments that may deploy to this account. */
+  deployEnvironments: StageName[];
+  /** The only addresses preview may email. Empty allows just the SES mailbox simulator. */
+  previewRecipients: string[];
   /** Built website. Undefined uses a stand-in that cannot be deployed. */
   siteDist: string | undefined;
   /** Set only after a restore, to make production use the restored table. */
@@ -37,6 +45,11 @@ export function readSettings(env: Env): Settings {
     const value = env[name]?.trim();
     return value && value !== 'TBA' ? value : undefined;
   };
+  const list = (name: string) =>
+    (read(name) ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter((item) => item !== '');
   const siteDomain = read('SITE_DOMAIN') ?? placeholderDomain;
   const settings: Settings = {
     accountId: read('AWS_ACCOUNT_ID'),
@@ -47,6 +60,12 @@ export function readSettings(env: Env): Settings {
     alertEmail: read('ALERT_EMAIL') ?? placeholderAlertEmail,
     githubSubjectPrefix:
       read('GITHUB_SUBJECT_PREFIX') ?? 'repo:krstndiane@248469060/awsugquezon@1518858206',
+    deployEnvironments: list('DEPLOY_ENVIRONMENTS').map((name) => {
+      const stage = stageNames.find((stageName) => stageName === name);
+      if (!stage) throw new Error('DEPLOY_ENVIRONMENTS may contain only preview and production.');
+      return stage;
+    }),
+    previewRecipients: list('PREVIEW_RECIPIENTS'),
     siteDist: read('SITE_DIST'),
     productionTableName: read('PRODUCTION_TABLE_NAME'),
   };
@@ -59,6 +78,13 @@ export function readSettings(env: Env): Settings {
   }
   if (settings.mailFrom.split('@')[1] !== siteDomain || settings.mailFrom.split('@').length !== 2) {
     throw new Error('MAIL_FROM must be a plain address at SITE_DOMAIN.');
+  }
+  if (settings.deployEnvironments.length === 0) settings.deployEnvironments = [...stageNames];
+  // The value is not repeated in the message, because deployment logs are public.
+  if (
+    !settings.previewRecipients.every((address) => /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(address))
+  ) {
+    throw new Error('PREVIEW_RECIPIENTS must be plain email addresses separated by commas.');
   }
   const table = settings.productionTableName;
   if (table && !/^cloud-quezon-production[a-zA-Z0-9_.-]*$/.test(table)) {
@@ -74,6 +100,8 @@ export interface Stage {
   siteOrigin: string;
   mailFrom: string;
   tableName: string;
+  /** Addresses this stage may email, or undefined for anyone. */
+  allowedRecipients: string[] | undefined;
   /** Prefix of the sign-in address. It must be unique among all AWS customers in the region. */
   signInPrefix: string;
   signInOrigin: string;
@@ -91,25 +119,9 @@ export function createStage(name: StageName, settings: Settings): Stage {
     siteOrigin: `https://${domain}`,
     mailFrom: `${settings.mailFrom.split('@')[0]}@${domain}`,
     tableName: (isProduction && settings.productionTableName) || `cloud-quezon-${name}`,
+    allowedRecipients: isProduction ? undefined : settings.previewRecipients,
     signInPrefix,
     signInOrigin: `https://${signInPrefix}.auth.${region}.amazoncognito.com`,
     settings,
   };
-}
-
-/** Stops a deployment that still has placeholders. Synth without an account is not affected. */
-export function requireRealAlertEmail(stack: Stack, settings: Settings): void {
-  if (settings.accountId && settings.alertEmail === placeholderAlertEmail) {
-    Annotations.of(stack).addError('Set ALERT_EMAIL before deploying.');
-  }
-}
-
-export function requireRealDomain(stack: Stack, settings: Settings): void {
-  if (!settings.accountId) return;
-  if (settings.siteDomain === placeholderDomain) {
-    Annotations.of(stack).addError('Set SITE_DOMAIN before deploying.');
-  }
-  if (settings.hostedZoneId === placeholderZoneId) {
-    Annotations.of(stack).addError('Set HOSTED_ZONE_ID before deploying.');
-  }
 }

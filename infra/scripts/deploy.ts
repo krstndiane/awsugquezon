@@ -1,14 +1,17 @@
 // Deploys one stage: `pnpm --filter @cloud-quezon/infra run deploy preview`.
 // Needs AWS access, the settings in infra/README.md and approval from Dia.
 import { readFileSync } from 'node:fs';
-import { stackIds, stageNames } from '../src/build-app.ts';
-import { createStage, readSettings } from '../src/config.ts';
+import { createStage, readSettings, stackIds, stageNames } from '../src/config.ts';
 import { infraDirectory, repositoryRoot, run } from './environment.ts';
 
 const name = stageNames.find((stageName) => stageName === process.argv[2]);
 if (!name) throw new Error(`Name a stage: ${stageNames.join(' or ')}.`);
 const settings = readSettings(process.env);
 if (!settings.accountId) throw new Error('Set AWS_ACCOUNT_ID.');
+// GitHub hides the secret as a whole, but `cdk diff` prints the addresses one by one.
+if (process.env.GITHUB_ACTIONS) {
+  for (const address of settings.previewRecipients) console.log(`::add-mask::${address}`);
+}
 
 const stage = createStage(name, settings);
 const ids = stackIds(name);

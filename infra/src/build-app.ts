@@ -1,16 +1,9 @@
-import { type App, Tags } from 'aws-cdk-lib';
+import { type App, DefaultStackSynthesizer, Tags } from 'aws-cdk-lib';
 import { AccountStack } from './account-stack.ts';
 import { AppStack } from './app-stack.ts';
-import { createStage, edgeRegion, region, type Settings, type StageName } from './config.ts';
+import { createStage, edgeRegion, region, stackIds, stageNames, type Settings } from './config.ts';
 import { DataStack } from './data-stack.ts';
 import { EdgeStack } from './edge-stack.ts';
-
-export const stageNames: readonly StageName[] = ['preview', 'production'];
-
-export function stackIds(stage: StageName) {
-  const prefix = `CloudQuezon-${stage === 'production' ? 'Production' : 'Preview'}`;
-  return { edge: `${prefix}-Edge`, data: `${prefix}-Data`, app: `${prefix}-App` };
-}
 
 export function buildApp(app: App, settings: Settings): App {
   // One policy statement per permission, and a synth error if a secret would be written as text.
@@ -20,9 +13,17 @@ export function buildApp(app: App, settings: Settings): App {
   // A stack cannot remove something another stack still uses.
   app.node.setContext('@aws-cdk/core:defaultCrossStackReferences', 'strong');
 
+  // `cdk diff` normally reads stacks through a role that can read the whole account. The deploy role
+  // can read stacks too, so GitHub does not need the wider one.
+  const synthesizer = () =>
+    new DefaultStackSynthesizer({
+      lookupRoleArn: DefaultStackSynthesizer.DEFAULT_DEPLOY_ROLE_ARN,
+    });
+
   const account = settings.accountId;
   new AccountStack(app, 'CloudQuezon-Account', {
     env: { account, region: edgeRegion },
+    synthesizer: synthesizer(),
     settings,
   });
   for (const name of stageNames) {
@@ -30,12 +31,18 @@ export function buildApp(app: App, settings: Settings): App {
     const ids = stackIds(name);
     const edge = new EdgeStack(app, ids.edge, {
       env: { account, region: edgeRegion },
+      synthesizer: synthesizer(),
       crossRegionReferences: true,
       stage,
     });
-    const data = new DataStack(app, ids.data, { env: { account, region }, stage });
+    const data = new DataStack(app, ids.data, {
+      env: { account, region },
+      synthesizer: synthesizer(),
+      stage,
+    });
     const main = new AppStack(app, ids.app, {
       env: { account, region },
+      synthesizer: synthesizer(),
       crossRegionReferences: true,
       stage,
       edge,

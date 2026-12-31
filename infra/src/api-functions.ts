@@ -26,21 +26,44 @@ interface ApiFunction {
   routes: readonly RouteName[];
   table: TableAccess;
   sendsEmail: boolean;
+  /** Functions that change seats or members retry for up to 20 seconds when many people do. */
+  timeoutSeconds: number;
 }
 
 export const apiFunctions = {
-  join: { routes: ['joinMember'], table: 'readAndWrite', sendsEmail: true },
-  confirm: { routes: ['confirmMember'], table: 'readAndWrite', sendsEmail: true },
-  events: { routes: ['listEvents'], table: 'read', sendsEmail: false },
-  seat: { routes: ['viewSeat', 'cancelSeat'], table: 'readAndWrite', sendsEmail: true },
+  join: { routes: ['joinMember'], table: 'readAndWrite', sendsEmail: true, timeoutSeconds: 29 },
+  confirm: {
+    routes: ['confirmMember'],
+    table: 'readAndWrite',
+    sendsEmail: true,
+    timeoutSeconds: 29,
+  },
+  events: { routes: ['listEvents'], table: 'read', sendsEmail: false, timeoutSeconds: 15 },
+  seat: {
+    routes: ['viewSeat', 'cancelSeat'],
+    table: 'readAndWrite',
+    sendsEmail: true,
+    timeoutSeconds: 29,
+  },
   'admin-read': {
     routes: ['listMembers', 'listEventRegistrations'],
     table: 'read',
     sendsEmail: false,
+    timeoutSeconds: 15,
   },
-  'admin-export': { routes: ['exportMembers'], table: 'readAndAudit', sendsEmail: false },
-  'admin-delete': { routes: ['deleteMember'], table: 'readAndWrite', sendsEmail: true },
-  cleanup: { routes: [], table: 'readAndWrite', sendsEmail: false },
+  'admin-export': {
+    routes: ['exportMembers'],
+    table: 'readAndAudit',
+    sendsEmail: false,
+    timeoutSeconds: 15,
+  },
+  'admin-delete': {
+    routes: ['deleteMember'],
+    table: 'readAndWrite',
+    sendsEmail: true,
+    timeoutSeconds: 29,
+  },
+  cleanup: { routes: [], table: 'readAndWrite', sendsEmail: true, timeoutSeconds: 300 },
 } as const satisfies Record<string, ApiFunction>;
 
 export type ApiFunctionName = keyof typeof apiFunctions;
@@ -73,6 +96,24 @@ function tableStatements(access: TableAccess, tableArn: string): iam.PolicyState
     }),
   ];
 }
+
+/** `ForAllValues` alone also allows a request without recipients, so `Null` refuses that. */
+function onlyRecipients(addresses: string[]) {
+  return {
+    'ForAllValues:StringLike': {
+      'ses:Recipients': addresses.length > 0 ? addresses : ['*@simulator.amazonses.com'],
+    },
+    Null: { 'ses:Recipients': 'false' },
+  };
+}
+
+/**
+ * Cleanup runs every 10 minutes. A run starts at most 5 minutes late, lasts at most 5 minutes and
+ * is not repeated, so it ends before the next one starts. Reserved concurrency would also do this,
+ * but new AWS accounts are too small for it.
+ */
+export const cleanupIntervalMinutes = 10;
+const cleanupLatestStartMinutes = 5;
 
 export interface ApiFunctionProps {
   stage: Stage;
@@ -110,16 +151,20 @@ export function createApiFunction(
   if (definition.sendsEmail) {
     const ses = (resource: string, resourceName: string) =>
       stack.formatArn({ service: 'ses', resource, resourceName });
+    const recipients = stage.allowedRecipients;
     role.addToPrincipalPolicy(
       new iam.PolicyStatement({
         actions: ['ses:SendEmail'],
         resources: [
           ses('identity', stage.domain),
           ses('configuration-set', configurationSetName),
-          // While SES is in its sandbox, it also checks the verified recipient's identity.
-          ...(stage.isProduction ? [] : [ses('identity', '*')]),
+          // In the SES sandbox, SES also checks permission for the recipient's own identity.
+          ...(recipients ?? []).map((address) => ses('identity', address)),
         ],
-        conditions: { StringEquals: { 'ses:FromAddress': stage.mailFrom } },
+        conditions: {
+          StringEquals: { 'ses:FromAddress': stage.mailFrom },
+          ...(recipients ? onlyRecipients(recipients) : {}),
+        },
       }),
     );
   }
@@ -131,7 +176,10 @@ export function createApiFunction(
     runtime: lambda.Runtime.NODEJS_26_X,
     architecture: lambda.Architecture.ARM_64,
     memorySize: 512,
-    timeout: isHttp ? Duration.seconds(15) : Duration.minutes(5),
+    timeout: Duration.seconds(definition.timeoutSeconds),
+    ...(isHttp
+      ? {}
+      : { retryAttempts: 0, maxEventAge: Duration.minutes(cleanupLatestStartMinutes) }),
     role,
     logGroup,
     projectRoot: repositoryRoot,

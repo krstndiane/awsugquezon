@@ -28,26 +28,26 @@ import type { Construct } from 'constructs';
 import { routes } from '@cloud-quezon/contract';
 import {
   apiFunctions,
+  cleanupIntervalMinutes,
   createApiFunction,
   hasRealHandlers,
   type ApiFunctionName,
 } from './api-functions.ts';
 import { createAlarms } from './alarms.ts';
-import {
-  logRetentionDays,
-  requireRealAlertEmail,
-  requireRealDomain,
-  type Stage,
-} from './config.ts';
+import { logRetentionDays, type Stage } from './config.ts';
 import type { DataStack } from './data-stack.ts';
 import { viewerRequestCode, viewerResponseCode } from './edge-functions.ts';
 import type { EdgeStack } from './edge-stack.ts';
 import { createEmail } from './email.ts';
+import { requireRealAlertEmail, requireRealDomain } from './guards.ts';
 
 const stubSite = fileURLToPath(new URL('../stubs/site', import.meta.url));
 
-/** Requests per second for the whole API. Beyond this, API Gateway answers 429. */
-export const apiThrottle = { rateLimit: 20, burstLimit: 40 };
+/**
+ * Requests per second for each route, not for the whole API. API Gateway treats these as targets
+ * and answers 429 beyond them. All 9 routes together could reach about 160 a second.
+ */
+export const routeThrottle = { rateLimit: 20, burstLimit: 40 };
 /** Each accepted sign-up sends an email, so sign-up has a lower limit. */
 export const joinThrottle = { rateLimit: 2, burstLimit: 20 };
 
@@ -102,9 +102,9 @@ export class AppStack extends Stack {
     ) as Record<ApiFunctionName, lambda.Function>;
 
     new events.Rule(this, 'CleanupSchedule', {
-      description: 'Deletes unconfirmed members after 7 days',
-      schedule: events.Schedule.rate(Duration.hours(1)),
-      targets: [new targets.LambdaFunction(functions.cleanup, { retryAttempts: 2 })],
+      description: `${stage.name}: cleanup of old sign-ups and unfinished tickets`,
+      schedule: events.Schedule.rate(Duration.minutes(cleanupIntervalMinutes)),
+      targets: [new targets.LambdaFunction(functions.cleanup, { retryAttempts: 0 })],
     });
 
     const api = this.createApi(stage, data, functions);
@@ -161,7 +161,7 @@ export class AppStack extends Stack {
     const httpStage = api.addStage('LiveStage', {
       stageName: '$default',
       autoDeploy: true,
-      throttle: apiThrottle,
+      throttle: routeThrottle,
     });
     const cfnStage = httpStage.node.defaultChild as apigw.CfnStage;
     // No IP address, query string or user in the log.

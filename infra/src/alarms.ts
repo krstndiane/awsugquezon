@@ -69,7 +69,7 @@ export function createAlarms(scope: Construct, props: AlarmProps): void {
   );
   alarm(
     'CleanupErrors',
-    'The hourly deletion of unconfirmed members failed.',
+    'Cleanup of old sign-ups and unfinished tickets failed in the last hour.',
     functions.cleanup.metricErrors({ period: Duration.hours(1), statistic: 'Sum' }),
   );
 
