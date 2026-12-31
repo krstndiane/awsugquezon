@@ -7,7 +7,7 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T1 Workspace setup | Infrastructure | claude-opus-5-6 | `task_0feb5bdab874` | Merged; checks rerun by the lead from a clean clone |
 | T2 API contract | Backend | claude-opus-5-6 | `task_509c22bc7acf` | Merged and frozen; checks rerun by the lead on the merged code |
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
-| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Second review: 12 of 13 findings closed; fixing finding 1 and new findings 16 to 21 |
+| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Second fix round done (7119f2c); third review, open items only |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Merged; all review findings closed |
 | T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Paused: restore guide failed its third review; waiting for Dia. All other findings closed |
 | T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Accepted (fef746c): API 124 of 124 and 141 of 141 on each of three browsers against the real product, run by T7; merges after T4, then the lead reruns it |
@@ -48,6 +48,8 @@ Reviews: gpt-6.3-astra reviews T4 and T6; claude-opus-5-6 reviews T5.
 
 - Check the Lambda concurrency limit of the new account and request an increase if needed. Each sign-up keeps a function busy for up to 1.7 seconds, so 20 sign-ups per second need about 40 at once.
 - `seed:event` needs `--yes`.
+- `join` can run for about 8 seconds when DynamoDB or SES is slow; allow for it in the concurrency limit.
+- Copying a lost event record back from a restored table is a manual step that has not been rehearsed. Run `check:table` after any restore, and `check:table --fix-counters` if `update:event` refuses a lower limit.
 - The person running `check:table` needs `Scan`. For `restore:member` they need read access to the copy, and read and write access to the live table, including `ConditionCheckItem`.
 - `check:table` may report free places with people waiting for up to 10 minutes after a failure or a higher limit. That is normal.
 
