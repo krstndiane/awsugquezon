@@ -63,7 +63,7 @@ A function with a missing setting does not start. Lambda sets `AWS_REGION` itsel
 
 No function needs `ConditionCheckItem` or `Scan`.
 
-Timeouts: 29 seconds for the functions that send email, because a request may retry for 20 seconds and then send email, and 5 minutes for `cleanup`, which stops starting work after 4. A sign-up always takes at least 1.5 seconds, so allow about 1.5 concurrent `join` runs for each sign-up per second.
+Timeouts: 29 seconds for the functions that send email, because a request may retry for 20 seconds and then send email, and 5 minutes for `cleanup`, which stops starting work after 4. A sign-up always takes at least 1.5 to 1.7 seconds, so allow about 2 concurrent `join` runs for each sign-up per second.
 
 Logs contain fixed codes only. Match them as plain words: in the text log format, Lambda puts other text before the JSON.
 
@@ -127,7 +127,7 @@ Stop the API and the cleanup schedule first. The script copies what is missing o
 - `waitingCount` on the event changes in the same transactions as the waiting list. While it is above zero, new requests queue, so nobody can take a free place ahead of the people waiting.
 - A cancellation or deletion first frees the place. A second transaction then gives every free place to the people who waited longest. One request at a time does this (`promotingUntil` on the event), so many cancellations together do not compete. `cleanup` finishes what a stopped function left.
 - A registration keeps `emailDue` from the moment its ticket email is needed until it is sent. After 2 minutes `cleanup` sends it with a new token, because the first token is never stored. In rare cases a person gets a ticket email twice.
-- A sign-up answers after 1.5 seconds at the earliest, whether or not the email is known. If it only loses to another sign-up for the same email, it gives the normal answer, and the winner's email is the one that arrives.
+- A sign-up answers after 1.5 seconds plus a random part of up to 0.2 seconds at the earliest, whether or not the email is known. If it only loses to another sign-up for the same email, it gives the normal answer, and the winner's email is the one that arrives.
 - The index has one partition for all members and one for each event, both by time. A status is never part of a key, so nobody appears twice or disappears while a list is being read.
 - The next person to promote is read from the table, not from `GSI1`, because an index can be a moment behind. The organizer's lists use `GSI1`.
 - A name in an email greeting loses line breaks, `/`, `:` and `@`, and gets a space after each full stop. Otherwise anyone could send links to strangers through the sign-up form.

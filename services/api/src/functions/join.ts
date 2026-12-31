@@ -8,8 +8,10 @@ import { httpFunction } from '../http/http-function.ts';
 /**
  * Every answer takes at least this long, which is more than a sign-up normally needs. Otherwise a
  * faster answer would show that an email is already known.
+ * A random part on top hides the few milliseconds of difference that are left.
  */
 export const joinMinimumMs = 1500;
+const randomPart = 0.15;
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -33,7 +35,7 @@ export const joinFunction = (
         const notice = await join(store, body);
         if (notice) await deliverAll(table, mail, [notice]);
       };
-      await noSoonerThan(minimumMs, signUp());
+      await noSoonerThan(minimumMs * (1 + Math.random() * randomPart), signUp());
       return { message: pages.join.success.text };
     },
   });
