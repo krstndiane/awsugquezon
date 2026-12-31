@@ -17,13 +17,12 @@ export const apiLogFile = `${repoRoot}.local/tests-${apiPort}/api.log`;
 export const useStub = process.env.TEST_TARGET === 'stub';
 
 const stub = fileURLToPath(new URL('../stub/', import.meta.url));
+const support = fileURLToPath(new URL('./', import.meta.url));
 
 export const apiCommand = useStub
-  ? `node ${stub}api.ts`
+  ? `node "${stub}api.ts"`
   : 'pnpm --filter @cloud-quezon/api run dev';
-export const webCommand = useStub
-  ? `node ${stub}site.ts`
-  : 'pnpm --filter @cloud-quezon/web run serve:local';
+export const webCommand = `node "${useStub ? `${stub}site.ts` : `${support}serve-site.ts`}"`;
 
 /** Settings for both servers. All values are placeholders from the brief, section 2, or made up. */
 export const serverEnv: Record<string, string> = {
