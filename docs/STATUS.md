@@ -8,7 +8,7 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T2 API contract | Backend | claude-opus-5-6 | `task_509c22bc7acf` | Merged and frozen; checks rerun by the lead on the merged code |
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
 | T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Started |
-| T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Started |
+| T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | In review by claude-opus-5-6 |
 | T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Started |
 | T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Started |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
