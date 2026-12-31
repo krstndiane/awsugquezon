@@ -63,6 +63,8 @@ Bounces and complaints: use the SES account suppression list, SES event metrics 
 | `pnpm --filter @cloud-quezon/web run dev:mock` | Development site with contract mocks and no API |
 | `pnpm --filter @cloud-quezon/web run serve:local` | Production-like build with local sign-in on `WEB_PORT` (4399), passing `/api` and `/__local` to `API_PORT` |
 
+The API's `dev` command reads `API_PORT`, `DYNAMODB_PORT`, `LOCAL_MAIL_DIR`, `SITE_ORIGIN` (default `http://127.0.0.1:4399`) and `TABLE_NAME` (default `cloud-quezon-local`) from the environment. It starts DynamoDB Local with `-sharedDb`, so any made-up credentials and region see the same table. Tests may read that table directly, but may rely only on the key patterns in section 5 of the brief, the settings above and the member and event fields the brief names. Other attribute names are T4's choice.
+
 Each email is saved as one JSON file, `{ "to", "subject", "text", "template", "sentAt" }`, in `LOCAL_MAIL_DIR` (default `.local/mail` at the repository root). File names sort in sending order. `template` is the key in `@cloud-quezon/content/emails`.
 
 The local API server also answers these. They live outside `src/handlers/` and must never be part of a Lambda bundle or a production site build.
