@@ -1,0 +1,93 @@
+name: Deploy
+
+# Started by hand. The deploy job then waits until a required reviewer of the chosen GitHub
+# environment approves it. infra/README.md explains the setup.
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Where to deploy
+        type: choice
+        options: [preview, production]
+        required: true
+      commit:
+        description: Full commit hash from main. Empty means the newest. Use an older one to roll back.
+        type: string
+        required: false
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Accept only commits that are on main
+        id: commit
+        env:
+          REQUESTED: ${{ inputs.commit || github.sha }}
+        run: |
+          [[ "$REQUESTED" =~ ^[0-9a-f]{40}$ ]] || { echo 'Use the full 40-character hash.'; exit 1; }
+          git merge-base --is-ancestor "$REQUESTED" origin/main
+          git checkout --detach "$REQUESTED"
+          echo "commit=$REQUESTED" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm --filter @cloud-quezon/infra run synth
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ${{ inputs.stage }}
+    concurrency:
+      group: deploy-${{ inputs.stage }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # short-lived AWS access through OIDC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/cloud-quezon-github-deploy
+          aws-region: ap-southeast-1
+          mask-aws-account-id: true
+      - run: pnpm --filter @cloud-quezon/infra run deploy "$STAGE"
+        env:
+          STAGE: ${{ inputs.stage }}
+          # Secrets only so that public logs hide them.
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+          HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          SOCIAL_LINKS: ${{ vars.SOCIAL_LINKS }}
+          DATA_PROTECTION_OFFICER: ${{ vars.DATA_PROTECTION_OFFICER }}
+          PRODUCTION_TABLE_NAME: ${{ vars.PRODUCTION_TABLE_NAME }}
