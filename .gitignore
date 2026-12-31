@@ -1,0 +1,26 @@
+node_modules/
+
+# Build output
+dist/
+.astro/
+cdk.out/
+*.tsbuildinfo
+
+# Test output
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local data (DynamoDB Local, saved emails)
+.local/
+
+*.log
+.DS_Store

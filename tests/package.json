@@ -1,0 +1,17 @@
+{
+  "name": "@cloud-quezon/tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@cloud-quezon/contract": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

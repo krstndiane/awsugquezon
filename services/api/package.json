@@ -1,0 +1,14 @@
+{
+  "name": "@cloud-quezon/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cloud-quezon/contract": "workspace:*",
+    "@cloud-quezon/content": "workspace:*"
+  }
+}
