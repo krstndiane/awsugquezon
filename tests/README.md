@@ -42,10 +42,10 @@ If the Mac sleeps during a run, tests time out. Start long runs with `caffeinate
 ## Checking the tests themselves
 
 ```bash
-pnpm --filter @cloud-quezon/tests run prove      # about 6 minutes
+pnpm --filter @cloud-quezon/tests run prove      # 5 to 12 minutes
 ```
 
-This runs everything against the stub, where all tests must pass. Then it switches on the defects in `stub/defects.ts` one at a time and checks that the test written for each one fails. Jobs run side by side; `PROVE_JOBS` sets how many. To run the suite once against the stub, set `TEST_TARGET=stub`.
+This runs everything against the stub, where all tests must pass. Then it switches on the defects in `stub/defects.ts` one at a time and checks that the test written for each one fails. Jobs run side by side; `PROVE_JOBS` sets how many; use 2 on a Mac with 8 GB of memory. To run the suite once against the stub, set `TEST_TARGET=stub`.
 
 A pass against the stub says nothing about the real product.
 
