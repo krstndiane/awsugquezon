@@ -1,0 +1,1215 @@
+openapi: 3.1.0
+info:
+  title: AWS User Group Quezon API
+  version: 1.0.0
+  description: Release 1. Generated from the Zod schemas in packages/contract by
+    `pnpm --filter @cloud-quezon/contract generate`; do not edit by hand. In
+    errors, `fields` maps a field name to `required`, `invalid`, `tooShort` or
+    `tooLong`. On token routes, a missing, damaged or unknown token gives
+    TOKEN_INVALID.
+servers:
+  - url: /
+paths:
+  /api/members:
+    post:
+      operationId: joinMember
+      summary: Submit the membership form
+      description: Valid input always gets the same 202 answer, whether or not the
+        email is known and whether or not the hidden `website` field is filled.
+        Text is trimmed before its length is checked. The server records the
+        privacy notice version and time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRequest'
+      responses:
+        '202':
+          description: Accepted. The next step arrives by email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinResponse'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '503':
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+  /api/members/confirm:
+    post:
+      operationId: confirmMember
+      summary: Confirm a membership
+      description: 'Confirms the member and assigns a kickoff seat or a waiting-list
+        place if one was requested. Safe to repeat: until the link expires, a
+        repeat returns the current state with `alreadyConfirmed` true.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: The member is confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmResponse'
+        '400':
+          description: VALIDATION_FAILED or TOKEN_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '410':
+          description: TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '503':
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+  /api/events:
+    get:
+      operationId: listEvents
+      summary: List events and places left
+      description: All published events, earliest first.
+      responses:
+        '200':
+          description: The events.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEventsResponse'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '503':
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+  /api/registrations/view:
+    post:
+      operationId: viewSeat
+      summary: See a seat
+      description: Changes nothing. Uses the token from the ticket email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: The current seat status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeatResponse'
+        '400':
+          description: VALIDATION_FAILED or TOKEN_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '410':
+          description: TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '503':
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+  /api/registrations/cancel:
+    post:
+      operationId: cancelSeat
+      summary: Cancel a seat or leave the waiting list
+      description: 'Uses the same token as viewing. Frees the seat and promotes the
+        first person waiting. Safe to repeat: a cancelled seat stays cancelled.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: The seat is cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelSeatResponse'
+        '400':
+          description: VALIDATION_FAILED or TOKEN_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '410':
+          description: TOKEN_EXPIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '503':
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+  /api/admin/members:
+    get:
+      operationId: listMembers
+      summary: List members
+      description: 'Newest sign-up first. Names and emails are never accepted as
+        filters, because query strings appear in logs. Allowed groups: lead,
+        technical, organizer.'
+      security:
+        - organizer: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - CONFIRMED
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 2048
+      responses:
+        '200':
+          description: One page of members.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMembersResponse'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '503':
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+  /api/admin/members/export:
+    get:
+      operationId: exportMembers
+      summary: Download members as CSV
+      description: 'All members that match the filters. UTF-8 with a byte order mark,
+        CRLF line ends, and a header row with the field names of `Member` in
+        order. Empty cells mean null. Cells that start with `=`, `+`, `-` or `@`
+        get a leading apostrophe. Each export is recorded in the audit log.
+        Allowed groups: lead, technical.'
+      security:
+        - organizer: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - CONFIRMED
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+      responses:
+        '200':
+          description: The CSV file, sent as an attachment.
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '503':
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+  /api/admin/events/{id}/registrations:
+    get:
+      operationId: listEventRegistrations
+      summary: List reserved and waiting people for an event
+      description: 'Not paged. Cancelled registrations are left out. Allowed groups:
+        lead, technical, organizer.'
+      security:
+        - organizer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+      responses:
+        '200':
+          description: Both lists, earliest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventRegistrationsResponse'
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '503':
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+  /api/admin/members/{id}:
+    delete:
+      operationId: deleteMember
+      summary: Delete a member
+      description: 'Deletes the member, email lock and tokens, and frees any seat,
+        which promotes the first person waiting. Safe to repeat: a member who no
+        longer exists also gets 204. Each deletion is recorded in the audit log.
+        Allowed groups: lead, technical.'
+      security:
+        - organizer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        '204':
+          description: The member does not exist any more.
+        '400':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+        '503':
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/GatewayError'
+components:
+  securitySchemes:
+    organizer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito access token. The API checks the `cognito:groups` claim.
+  schemas:
+    JoinRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 100
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+          format: email
+          pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+        occupation:
+          type: string
+          enum:
+            - professional
+            - student
+            - educator
+            - other
+        organization:
+          type: string
+          minLength: 1
+          maxLength: 120
+        municipality:
+          type: string
+          enum:
+            - agdangan
+            - alabat
+            - atimonan
+            - buenavista
+            - burdeos
+            - calauag
+            - candelaria
+            - catanauan
+            - dolores
+            - general_luna
+            - general_nakar
+            - guinayangan
+            - gumaca
+            - infanta
+            - jomalig
+            - lopez
+            - lucban
+            - lucena_city
+            - macalelon
+            - mauban
+            - mulanay
+            - padre_burgos
+            - pagbilao
+            - panukulan
+            - patnanungan
+            - perez
+            - pitogo
+            - plaridel
+            - polillo
+            - quezon
+            - real
+            - sampaloc
+            - san_andres
+            - san_antonio
+            - san_francisco
+            - san_narciso
+            - sariaya
+            - tagkawayan
+            - tayabas_city
+            - tiaong
+            - unisan
+            - outside_quezon
+        awsExperience:
+          type: string
+          enum:
+            - none
+            - beginner
+            - working
+            - certified
+        topicInterest:
+          type: string
+          maxLength: 200
+        isUnder18:
+          type: boolean
+        attendKickoff:
+          type: boolean
+        privacyConsent:
+          type: boolean
+          const: true
+        emailUpdates:
+          default: false
+          type: boolean
+        website:
+          type: string
+      required:
+        - fullName
+        - email
+        - occupation
+        - organization
+        - municipality
+        - awsExperience
+        - isUnder18
+        - attendKickoff
+        - privacyConsent
+    JoinResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+      required:
+        - message
+    TokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          pattern: ^[0-9a-f]{32,128}$
+      required:
+        - token
+    ConfirmResponse:
+      type: object
+      properties:
+        memberStatus:
+          type: string
+          const: CONFIRMED
+        alreadyConfirmed:
+          type: boolean
+        seat:
+          anyOf:
+            - $ref: '#/components/schemas/Seat'
+            - type: 'null'
+      required:
+        - memberStatus
+        - alreadyConfirmed
+        - seat
+    Event:
+      type: object
+      properties:
+        eventId:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        slug:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        title:
+          type: string
+          minLength: 1
+        date:
+          type: string
+          format: date
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        startTime:
+          anyOf:
+            - type: string
+              pattern: ^(?:[01]\d|2[0-3]):[0-5]\d$
+            - type: 'null'
+        venue:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSED
+        limit:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        placesLeft:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - eventId
+        - slug
+        - title
+        - date
+        - startTime
+        - venue
+        - status
+        - limit
+        - placesLeft
+    ListEventsResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+      required:
+        - events
+    Seat:
+      type: object
+      properties:
+        event:
+          type: object
+          properties:
+            eventId:
+              type: string
+              maxLength: 64
+              pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+            slug:
+              type: string
+              maxLength: 64
+              pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+            title:
+              type: string
+              minLength: 1
+            date:
+              type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            startTime:
+              anyOf:
+                - type: string
+                  pattern: ^(?:[01]\d|2[0-3]):[0-5]\d$
+                - type: 'null'
+            venue:
+              anyOf:
+                - type: string
+                  minLength: 1
+                - type: 'null'
+          required:
+            - eventId
+            - slug
+            - title
+            - date
+            - startTime
+            - venue
+        status:
+          type: string
+          enum:
+            - RESERVED
+            - WAITING
+            - CANCELLED
+            - ATTENDED
+      required:
+        - event
+        - status
+    SeatResponse:
+      type: object
+      properties:
+        seat:
+          $ref: '#/components/schemas/Seat'
+      required:
+        - seat
+    CancelSeatResponse:
+      type: object
+      properties:
+        seat:
+          type: object
+          properties:
+            event:
+              type: object
+              properties:
+                eventId:
+                  type: string
+                  maxLength: 64
+                  pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+                slug:
+                  type: string
+                  maxLength: 64
+                  pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+                title:
+                  type: string
+                  minLength: 1
+                date:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                startTime:
+                  anyOf:
+                    - type: string
+                      pattern: ^(?:[01]\d|2[0-3]):[0-5]\d$
+                    - type: 'null'
+                venue:
+                  anyOf:
+                    - type: string
+                      minLength: 1
+                    - type: 'null'
+              required:
+                - eventId
+                - slug
+                - title
+                - date
+                - startTime
+                - venue
+            status:
+              type: string
+              const: CANCELLED
+          required:
+            - event
+            - status
+      required:
+        - seat
+    Member:
+      type: object
+      properties:
+        memberId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        status:
+          type: string
+          enum:
+            - PENDING
+            - CONFIRMED
+        fullName:
+          type: string
+        email:
+          type: string
+        occupation:
+          type: string
+          enum:
+            - professional
+            - student
+            - educator
+            - other
+        organization:
+          type: string
+        municipality:
+          type: string
+          enum:
+            - agdangan
+            - alabat
+            - atimonan
+            - buenavista
+            - burdeos
+            - calauag
+            - candelaria
+            - catanauan
+            - dolores
+            - general_luna
+            - general_nakar
+            - guinayangan
+            - gumaca
+            - infanta
+            - jomalig
+            - lopez
+            - lucban
+            - lucena_city
+            - macalelon
+            - mauban
+            - mulanay
+            - padre_burgos
+            - pagbilao
+            - panukulan
+            - patnanungan
+            - perez
+            - pitogo
+            - plaridel
+            - polillo
+            - quezon
+            - real
+            - sampaloc
+            - san_andres
+            - san_antonio
+            - san_francisco
+            - san_narciso
+            - sariaya
+            - tagkawayan
+            - tayabas_city
+            - tiaong
+            - unisan
+            - outside_quezon
+        awsExperience:
+          type: string
+          enum:
+            - none
+            - beginner
+            - working
+            - certified
+        topicInterest:
+          type:
+            - string
+            - 'null'
+        isUnder18:
+          type: boolean
+        attendKickoff:
+          type: boolean
+        emailUpdates:
+          type: boolean
+        privacyNoticeVersion:
+          type: string
+          minLength: 1
+        privacyConsentAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        confirmedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            - type: 'null'
+      required:
+        - memberId
+        - status
+        - fullName
+        - email
+        - occupation
+        - organization
+        - municipality
+        - awsExperience
+        - topicInterest
+        - isUnder18
+        - attendKickoff
+        - emailUpdates
+        - privacyNoticeVersion
+        - privacyConsentAt
+        - createdAt
+        - confirmedAt
+    ListMembersResponse:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+        confirmedTotal:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - members
+        - nextCursor
+        - confirmedTotal
+    Registrant:
+      type: object
+      properties:
+        memberId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        fullName:
+          type: string
+        email:
+          type: string
+        registeredAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      required:
+        - memberId
+        - fullName
+        - email
+        - registeredAt
+    EventRegistrationsResponse:
+      type: object
+      properties:
+        event:
+          type: object
+          properties:
+            eventId:
+              type: string
+              maxLength: 64
+              pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+            slug:
+              type: string
+              maxLength: 64
+              pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+            title:
+              type: string
+              minLength: 1
+            date:
+              type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            startTime:
+              anyOf:
+                - type: string
+                  pattern: ^(?:[01]\d|2[0-3]):[0-5]\d$
+                - type: 'null'
+            venue:
+              anyOf:
+                - type: string
+                  minLength: 1
+                - type: 'null'
+            status:
+              type: string
+              enum:
+                - OPEN
+                - CLOSED
+            limit:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            placesLeft:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            placesTaken:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - eventId
+            - slug
+            - title
+            - date
+            - startTime
+            - venue
+            - status
+            - limit
+            - placesLeft
+            - placesTaken
+        reserved:
+          type: array
+          items:
+            $ref: '#/components/schemas/Registrant'
+        waiting:
+          type: array
+          items:
+            $ref: '#/components/schemas/Registrant'
+      required:
+        - event
+        - reserved
+        - waiting
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_FAILED
+                - TOKEN_INVALID
+                - UNAUTHENTICATED
+                - FORBIDDEN
+                - NOT_FOUND
+                - TOKEN_EXPIRED
+                - RATE_LIMITED
+                - INTERNAL_ERROR
+                - SERVICE_UNAVAILABLE
+            message:
+              type: string
+              minLength: 1
+            fields:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: string
+                enum:
+                  - required
+                  - invalid
+                  - tooShort
+                  - tooLong
+          required:
+            - code
+            - message
+            - fields
+      required:
+        - error
+    GatewayError:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
