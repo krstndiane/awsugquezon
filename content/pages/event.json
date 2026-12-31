@@ -28,6 +28,7 @@
     "loading": "Loading event…",
     "full": "All seats are taken. You can still join and go on the waiting list.",
     "notFound": "We couldn't find that event.",
-    "error": "We can't load this event right now."
+    "error": "We can't load this event right now.",
+    "closed": "Registration for this event is closed, including the waiting list. You can still join the community."
   }
 }
