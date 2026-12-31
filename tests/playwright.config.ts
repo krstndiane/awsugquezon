@@ -21,9 +21,10 @@ export default defineConfig({
   forbidOnly: isCI,
   // A test that fails once and passes later is unstable, not passed (brief, section 10).
   retries: 0,
-  // All tests share one API and reset it, so they run one at a time.
+  // All tests share one API and reset it, so they run one at a time. fullyParallel only lets
+  // --shard split them evenly; every shard needs its own ports.
   workers: 1,
-  fullyParallel: false,
+  fullyParallel: true,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',

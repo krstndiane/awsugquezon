@@ -27,13 +27,25 @@ pnpm --filter @cloud-quezon/tests run test:e2e   # browser: phone Chrome, phone 
 
 Both start the servers they need, on API port 8789, DynamoDB port 8002 and website port 4402. Change these with `API_PORT`, `DYNAMODB_PORT` and `E2E_PORT`. Do not run both at the same time on the same ports: they share one database. Emails and the API log are saved in `.local/tests-<API port>/`.
 
+To finish the browser tests sooner, run the three projects side by side, each with its own ports:
+
+```bash
+cd tests
+API_PORT=8911 DYNAMODB_PORT=8912 E2E_PORT=8913 pnpm exec playwright test --project mobile-chrome --output test-results/a &
+API_PORT=8921 DYNAMODB_PORT=8922 E2E_PORT=8923 pnpm exec playwright test --project mobile-safari --output test-results/b &
+API_PORT=8931 DYNAMODB_PORT=8932 E2E_PORT=8933 pnpm exec playwright test --project desktop-chrome --output test-results/c &
+wait
+```
+
+If the Mac sleeps during a run, tests time out. Start long runs with `caffeinate -i`.
+
 ## Checking the tests themselves
 
 ```bash
-pnpm --filter @cloud-quezon/tests run prove      # about 12 minutes
+pnpm --filter @cloud-quezon/tests run prove      # about 6 minutes
 ```
 
-This runs everything against the stub, where all tests must pass. Then it switches on the defects in `stub/defects.ts` one at a time and checks that the test written for each one fails. To run the suite once against the stub, set `TEST_TARGET=stub`.
+This runs everything against the stub, where all tests must pass. Then it switches on the defects in `stub/defects.ts` one at a time and checks that the test written for each one fails. Jobs run side by side; `PROVE_JOBS` sets how many. To run the suite once against the stub, set `TEST_TARGET=stub`.
 
 A pass against the stub says nothing about the real product.
 
