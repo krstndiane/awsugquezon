@@ -27,7 +27,7 @@ export function resolve(value: unknown): unknown {
   const entries = Object.entries(value);
   const [first] = entries;
   if (first && entries.length === 1) {
-    const [name, argument] = first;
+    const [name, argument] = first as [string, unknown];
     if (name === 'Ref') {
       if (argument === 'AWS::Partition') return 'aws';
       if (argument === 'AWS::AccountId') return 'ACCOUNT';

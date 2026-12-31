@@ -32,7 +32,9 @@ const build = (env: Record<string, string>) =>
     readSettings(env),
   ).synth();
 const errorsOf = (stack: cxapi.CloudFormationStackArtifact) =>
-  stack.messages.filter(({ level }) => String(level) === 'error').map(({ entry }) => entry.data);
+  stack.messages
+    .filter(({ level }) => String(level) === 'error')
+    .map(({ entry }) => JSON.stringify(entry.data));
 
 // Building takes seconds, and more on a busy computer.
 vi.setConfig({ testTimeout: 30_000 });
