@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { DeleteCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
@@ -29,6 +31,10 @@ const runOn = (table: string, endpoint: string, script: string, ...args: string[
 const run = (script: string, ...args: string[]) =>
   runOn(api.table.table, `http://127.0.0.1:${inject('dynamoDbPort')}`, script, ...args);
 
+/** Every script first shows where it works. */
+const place = () =>
+  `Table: ${api.table.table}\nEndpoint: http://127.0.0.1:${inject('dynamoDbPort')}\n`;
+
 const setEvent = (field: string, value: unknown) =>
   api.table.db.send(
     new UpdateCommand({
@@ -48,7 +54,7 @@ test('check:table accepts a healthy table and changes nothing', async () => {
   await api.join({ email: 'pending@example.com' });
   await api.cancel(seated.seatToken);
   const before = await api.items();
-  expect(await run('check-table')).toEqual({ code: 0, output: 'No problems found.\n' });
+  expect(await run('check-table')).toEqual({ code: 0, output: `${place()}No problems found.\n` });
   expect(await api.items()).toEqual(before);
 });
 
@@ -184,14 +190,17 @@ test('restore:member shows the plan, saves it with --yes and explains a refusal'
   const args = ['--from', copy, '--member', id];
   expect(await run('restore-member', ...args)).toEqual({
     code: 0,
-    output: `Email lock of ${id}: restore\nNothing was changed. Add --yes to restore this.\n`,
+    output: `${place()}Copy: ${copy}\nEmail lock of ${id}: restore\nNothing was changed. Add --yes to restore this.\n`,
   });
   expect(await api.items('EMAIL#')).toHaveLength(0);
   expect((await run('restore-member', ...args, '--yes')).output).toContain('Restored.');
   expect(await api.items('EMAIL#')).toHaveLength(1);
   expect((await run('restore-member', ...args, '--yes')).output).toContain('Nothing is missing');
   const refused = await run('restore-member', '--from', copy, '--member', 'x', '--yes');
-  expect(refused).toEqual({ code: 1, output: 'Refused. --member is not a member id.\n' });
+  expect(refused).toEqual({
+    code: 1,
+    output: `${place()}Copy: ${copy}\nRefused. --member is not a member id.\n`,
+  });
 });
 
 test('finding 16: seed:event refuses an event id that already has registrations', async () => {
@@ -305,3 +314,47 @@ test('finding 20: no script prints a malformed value or a raw error', async () =
   expect(missing.output).toContain('ResourceNotFoundException');
   expect(missing.output).not.toMatch(/node:internal|\n {4}at /);
 });
+
+test.each(['placesTaken', 'waitingCount'])(
+  'finding 17: a lower limit is not saved if %s changes after the check',
+  async (counter) => {
+    await api.addMember('tala');
+    // Stands between the script and the table, and changes the counter just before the write.
+    const proxy = createServer((request, response) => {
+      void (async () => {
+        const chunks: Buffer[] = [];
+        for await (const chunk of request) chunks.push(chunk as Buffer);
+        if (String(request.headers['x-amz-target']).endsWith('UpdateItem')) {
+          await setEvent(counter, 2);
+        }
+        const answer = await fetch(`http://127.0.0.1:${inject('dynamoDbPort')}`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/x-amz-json-1.0',
+            'x-amz-target': String(request.headers['x-amz-target']),
+            authorization: String(request.headers.authorization),
+            'x-amz-date': String(request.headers['x-amz-date']),
+          },
+          body: Buffer.concat(chunks),
+        });
+        response.writeHead(answer.status, { 'content-type': 'application/x-amz-json-1.0' });
+        response.end(Buffer.from(await answer.arrayBuffer()));
+      })();
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+    const { port } = proxy.address() as AddressInfo;
+    const { limit } = await api.event();
+    const refused = await runOn(
+      api.table.table,
+      `http://127.0.0.1:${port}`,
+      'update-event',
+      '--limit',
+      '50',
+      '--yes',
+    );
+    proxy.close();
+    expect(refused.output).toContain('changed at the same moment');
+    expect(refused.code).toBe(1);
+    expect(await api.event()).toMatchObject({ limit, [counter]: 2 });
+  },
+);

@@ -1,7 +1,8 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { eventSchema } from '@cloud-quezon/contract';
-import { within } from '../src/data/store.ts';
+import { getEvent, within } from '../src/data/store.ts';
 import { createEvent, kickoffEventId } from '../src/domain/events.ts';
+import { hasRegistrations } from './counters.ts';
 import { connectionUsage, fail, start } from './shared.ts';
 
 const usage = `Creates an event record. An existing event is never changed. Without --yes it only shows the values.
@@ -38,6 +39,16 @@ if (!parsed.success) {
   fail(`Check these values: ${names}\n\n${usage}`);
 }
 
+const store = within(table, 30_000);
+const { eventId } = parsed.data;
+// A new record starts with empty counters, which would give the same seats away again.
+// Without an event record nobody can register, so nothing can change after this check.
+if (!(await getEvent(store, eventId)) && (await hasRegistrations(table, eventId))) {
+  fail(
+    `Refused. The table has registrations for ${eventId}, but no event record. Follow "If the event record is lost" in services/api/README.md.`,
+  );
+}
+
 if (!values.yes) {
   console.log(parsed.data);
   console.log('Nothing was saved. Add --yes to create this event.');
@@ -45,9 +56,9 @@ if (!values.yes) {
 }
 
 try {
-  await createEvent(within(table, 30_000), parsed.data);
-  console.log(`Created event ${parsed.data.eventId} with a limit of ${parsed.data.limit}.`);
+  await createEvent(store, parsed.data);
+  console.log(`Created event ${eventId} with a limit of ${parsed.data.limit}.`);
 } catch (error) {
   if (!(error instanceof ConditionalCheckFailedException)) throw error;
-  console.log(`Event ${parsed.data.eventId} already exists. Nothing was changed.`);
+  console.log(`Event ${eventId} already exists. Nothing was changed.`);
 }

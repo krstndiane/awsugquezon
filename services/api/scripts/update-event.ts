@@ -1,9 +1,10 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import { eventSchema } from '@cloud-quezon/contract';
+import { eventIdSchema, eventSchema } from '@cloud-quezon/contract';
 import { eventKey } from '../src/data/keys.ts';
 import { getEvent, within } from '../src/data/store.ts';
 import { kickoffEventId } from '../src/domain/events.ts';
+import { countersUnchanged, describeCounters, readCounters, storedCounters } from './counters.ts';
 import { connectionUsage, fail, start } from './shared.ts';
 
 const usage = `Changes the start time, venue, status or limit of an event. Without --yes it only shows the change.
@@ -22,6 +23,8 @@ const { values, table } = await start(usage, {
   yes: { type: 'boolean', default: false },
 });
 
+if (!eventIdSchema.safeParse(values.id).success) fail('--id is not an event id.');
+
 /** TBA empties the value. */
 const undecided = (value: string | undefined) => (value === 'TBA' ? null : value);
 
@@ -39,7 +42,8 @@ if (!parsed.success) {
   fail(`Check these values: ${names}\n\n${usage}`);
 }
 
-const event = await getEvent(within(table, 30_000), values.id);
+const store = within(table, 30_000);
+const event = await getEvent(store, values.id);
 if (!event) fail(`There is no event ${values.id} in this table.`);
 
 const { limit } = parsed.data;
@@ -58,6 +62,20 @@ for (const field of changed) {
 if (limit !== undefined && limit < event.placesTaken) {
   fail(`The limit cannot be below the ${event.placesTaken} places already taken. Nothing changed.`);
 }
+const lowersLimit = limit !== undefined && limit < event.limit;
+/** For a lower limit, the counters that were just compared with the registrations. */
+let expected: ReturnType<typeof countersUnchanged> | undefined;
+if (lowersLimit) {
+  const found = await readCounters(store, event.eventId);
+  if (!found) fail('The event is gone. Nothing was changed.');
+  const wrong = describeCounters(storedCounters(found.event), found.actual);
+  if (wrong.length > 0) {
+    fail(
+      `The counters do not match the registrations:\n${wrong.join('\n')}\nNothing was changed. Run check:table with --fix-counters first.`,
+    );
+  }
+  expected = countersUnchanged(found.event);
+}
 if (!values.yes) {
   console.log('Nothing was changed. Add --yes to save this.');
   process.exit(0);
@@ -74,14 +92,18 @@ try {
       ConditionExpression: [
         ...changed.map((field) => `#${field} = :old_${field}`),
         ...(changed.includes('limit') ? ['placesTaken <= :limit'] : []),
+        ...(expected ? [expected.condition] : []),
       ].join(' AND '),
       ExpressionAttributeNames: Object.fromEntries(changed.map((field) => [`#${field}`, field])),
-      ExpressionAttributeValues: Object.fromEntries(
-        changed.flatMap((field) => [
-          [`:${field}`, parsed.data[field]],
-          [`:old_${field}`, event[field]],
-        ]),
-      ),
+      ExpressionAttributeValues: {
+        ...Object.fromEntries(
+          changed.flatMap((field) => [
+            [`:${field}`, parsed.data[field]],
+            [`:old_${field}`, event[field]],
+          ]),
+        ),
+        ...expected?.values,
+      },
     }),
   );
 } catch (error) {

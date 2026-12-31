@@ -53,7 +53,7 @@ async function deliver(
     const store = { ...checking, deadline: Math.min(checking.deadline, deadline) };
     if (!(await isStillTrue(store, notice))) return false;
     const signal = deadline === Infinity ? undefined : limits({ ...table, deadline }).abortSignal;
-    signal?.throwIfAborted();
+    if (performance.now() >= deadline) throw new DOMException('Too late', 'AbortError');
     await mail.mailer.send(composeEmail(notice, mail), signal);
   } catch (error) {
     // The alarm counts this exact word (docs/INTERFACES.md). A function that stops halfway logs

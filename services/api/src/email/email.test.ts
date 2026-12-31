@@ -72,3 +72,12 @@ test('SES gets the sender, one recipient, the configuration set and plain text',
     },
   });
 });
+
+test('SES stops when the time of the request is up', async () => {
+  const client = new SESv2Client({ region: 'local' });
+  const send = vi.spyOn(client, 'send').mockReturnValue();
+  const { signal } = new AbortController();
+  const message = { to: 'tala@example.com', subject: 'S', text: 'T', template: 'seatReserved' };
+  await createSesMailer('from@example.org', 'set', client).send(message as never, signal);
+  expect(send.mock.calls[0]?.[1]).toEqual({ abortSignal: signal });
+});

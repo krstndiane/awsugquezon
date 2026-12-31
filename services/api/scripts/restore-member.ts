@@ -1,7 +1,7 @@
 import { TransactionCanceledException } from '@aws-sdk/client-dynamodb';
 import { within } from '../src/data/store.ts';
 import { planRestore, Refused } from './member-restore.ts';
-import { connectionUsage, fail, start } from './shared.ts';
+import { connectionUsage, fail, requireTableName, start } from './shared.ts';
 
 const usage = `Copies what one member is missing from a restored copy of the table: the profile, email lock and
 event registration. It never overwrites a record. Stop the API first. It prints ids only.
@@ -21,6 +21,8 @@ const { values, table } = await start(usage, {
 });
 const { from, member } = values;
 if (!from || !member) fail(`--from and --member are required.\n\n${usage}`);
+requireTableName('from', from);
+console.log(`Copy: ${from}`);
 
 try {
   const plan = await planRestore(within(table, 10 * 60_000), from, member, {

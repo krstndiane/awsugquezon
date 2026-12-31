@@ -1,5 +1,5 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
-import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { eventKey } from '../src/data/keys.ts';
 import {
   getEvent,
@@ -7,6 +7,7 @@ import {
   type EventItem,
   type RegistrationItem,
   type Store,
+  type Table,
 } from '../src/data/store.ts';
 
 export interface Counters {
@@ -41,25 +42,51 @@ export async function readCounters(store: Store, eventId: string) {
   return { event, actual: countRegistrations(registrations) };
 }
 
-/** Sets both counters, if they are still the ones that were read. */
-export const counterUpdate = (store: Store, event: EventItem, counters: Counters) => ({
-  TableName: store.table,
-  Key: eventKey(event.eventId),
-  UpdateExpression: 'SET placesTaken = :placesTaken, waitingCount = :waitingCount',
-  ConditionExpression: `#limit = :limit AND placesTaken = :oldPlacesTaken AND ${
+/** Whether anyone ever registered for this event id, also if the event record itself is gone. */
+export async function hasRegistrations({ db, table }: Table, eventId: string) {
+  const { Items = [] } = await db.send(
+    new QueryCommand({
+      TableName: table,
+      KeyConditionExpression: 'PK = :event AND begins_with(SK, :registration)',
+      ExpressionAttributeValues: { ':event': eventKey(eventId).PK, ':registration': 'REG#' },
+      ConsistentRead: true,
+      Limit: 1,
+    }),
+  );
+  return Items.length > 0;
+}
+
+/** The event still has the limit and both counters that were read. */
+export const countersUnchanged = (event: EventItem) => ({
+  condition: `#limit = :oldLimit AND placesTaken = :oldPlacesTaken AND ${
     event.waitingCount === undefined
       ? 'attribute_not_exists(waitingCount)'
       : 'waitingCount = :oldWaitingCount'
   }`,
-  ExpressionAttributeNames: { '#limit': 'limit' },
-  ExpressionAttributeValues: {
-    ':limit': event.limit,
-    ':placesTaken': counters.placesTaken,
-    ':waitingCount': counters.waitingCount,
+  names: { '#limit': 'limit' },
+  values: {
+    ':oldLimit': event.limit,
     ':oldPlacesTaken': event.placesTaken,
     ...(event.waitingCount !== undefined && { ':oldWaitingCount': event.waitingCount }),
   },
 });
+
+/** Sets both counters, if they are still the ones that were read. */
+export const counterUpdate = (store: Store, event: EventItem, counters: Counters) => {
+  const { condition, names, values } = countersUnchanged(event);
+  return {
+    TableName: store.table,
+    Key: eventKey(event.eventId),
+    UpdateExpression: 'SET placesTaken = :placesTaken, waitingCount = :waitingCount',
+    ConditionExpression: condition,
+    ExpressionAttributeNames: names,
+    ExpressionAttributeValues: {
+      ...values,
+      ':placesTaken': counters.placesTaken,
+      ':waitingCount': counters.waitingCount,
+    },
+  };
+};
 
 export const describeCounters = (before: Counters, after: Counters) =>
   (['placesTaken', 'waitingCount'] as const)
