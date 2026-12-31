@@ -7,10 +7,10 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T1 Workspace setup | Infrastructure | claude-opus-5-6 | `task_0feb5bdab874` | Merged; checks rerun by the lead from a clean clone |
 | T2 API contract | Backend | claude-opus-5-6 | `task_509c22bc7acf` | Merged and frozen; checks rerun by the lead on the merged code |
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
-| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Fixing review findings: 3 blocking, 7 major, 3 minor |
-| T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Fixes done and checked by the lead; waiting for re-review |
-| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Fixes done; waiting for re-review |
-| T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Started |
+| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Second review: 12 of 13 findings closed; fixing finding 1 and new findings 16 to 21 |
+| T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Merged; all review findings closed |
+| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Paused: restore guide failed its third review; waiting for Dia. All other findings closed |
+| T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | First run against the real product: API 122 of 124, browser 124 of 130 on two of three projects; correcting test assumptions, Safari still to run |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
 | T9 Launch runbook | Lead | claude-opus-5-6 | none | Waiting for T8 |
 
@@ -18,10 +18,13 @@ Reviews: gpt-6.3-astra reviews T4 and T6; claude-opus-5-6 reviews T5.
 
 ## Blockers
 
-None.
+- T6, restore guide (`infra/README.md` on `aws-infra` a41135e): changes needed after three reviews, so work on it stopped as the brief requires. Dia decides whether to allow a fourth attempt. T6 is not merged. T4 and T7 continue. T4's `restore:member` waits for the same decision: its review found that restoring from an older copy can leave a member unconfirmed but holding a seat, or leave a seat link behind after a deletion. Two problems are open:
+  - Blocking: during a practice run in preview, following the guide with `PRODUCTION_TABLE_NAME` set would stop preview but repair the live production table. Proposed fix: preview always uses its own table, and the maintenance script refuses a table that the stopped functions do not use.
+  - Major: a second restore on the same day reuses the copy's name, so a failed restore can go unnoticed and the older copy be used. Proposed fix: a unique name for each attempt, and a check of the copy's source and restore time before it is used or deleted.
 
 ## Decisions
 
+- Restore: no hand-typed repair commands. T6 provides a tested script that stops and reopens the API, and T4 provides tested scripts that restore one member from a copy and correct the seat counters. Replacing the whole table is not a self-service procedure in release 1.
 - T4 review: sign-up answers after a fixed minimum time instead of through a queue, and the scheduled `cleanup` function finishes interrupted promotions and unsent ticket emails. Both keep the architecture as it is.
 - T6 review, preview and production: they stay in one AWS account for release 1. A deployment to preview therefore has the same power as one to production, so both need approval from the same people. A separate preview account is the stronger option; Dia has been asked.
 - T6 review, restore: the live table stays in use and only damaged records are copied back. Replacing the whole table is the last resort, with every function stopped until the data is checked.
@@ -40,6 +43,13 @@ None.
 - Workers may add dependencies to their own package.json, with the matching pnpm-lock.yaml change. The lead resolves lockfile conflicts by running `pnpm install`.
 - Municipality values are the snake_case keys in content/shared/form.json: 41 places plus `outside_quezon`.
 - Release 1 has no way for an existing member to request a kickoff seat, or a new one after cancelling. The copy tells them to email the group. Adding this would change the scope, so it is Dia's decision.
+
+## For the runbook (T9)
+
+- Check the Lambda concurrency limit of the new account and request an increase if needed. Each sign-up keeps a function busy for up to 1.7 seconds, so 20 sign-ups per second need about 40 at once.
+- `seed:event` needs `--yes`.
+- The person running `check:table` needs `Scan`. For `restore:member` they need read access to the copy, and read and write access to the live table, including `ConditionCheckItem`.
+- `check:table` may report free places with people waiting for up to 10 minutes after a failure or a higher limit. That is normal.
 
 ## Facts and approvals still needed from Dia
 

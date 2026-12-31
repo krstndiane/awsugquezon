@@ -1,0 +1,84 @@
+---
+import Layout from '../components/Layout.astro';
+import { pages } from '@cloud-quezon/content/pages';
+import { labels } from '@cloud-quezon/content';
+const a = pages.admin;
+const f = a.filters;
+---
+
+<Layout meta={a.meta} wide interactive>
+  <h1>{a.heading}</h1>
+  <p id="status" role="status" tabindex="-1"></p>
+  <section id="login">
+    <p>{a.signedOut.text}</p>
+    <button id="in">{a.signedOut.button}</button>
+  </section>
+  <button id="out" hidden>
+    {a.signOut}
+  </button>
+  <div id="private" hidden>
+    <h2 tabindex="-1" id="membersHeading">
+      {a.members.heading}
+    </h2>
+    <p>
+      {a.members.statuses.CONFIRMED} · <strong id="total"></strong>
+    </p>
+    <form id="filters">
+      <fieldset>
+        <legend>{f.heading}</legend>
+        <div class="row">
+          <label>
+            {f.status}
+            <select name="status">
+              <option value="">{f.all}</option>
+              {Object.entries(a.members.statuses).map(([key, label]) => (
+                <option value={key}>{label}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {f.from}
+            <input type="date" name="from" id="from" />
+          </label>
+          <label>
+            {f.to}
+            <input type="date" name="to" id="to" />
+          </label>
+        </div>
+      </fieldset>
+      <div class="row notice">
+        <button>{f.apply}</button>
+        <button type="reset">{f.clear}</button>
+      </div>
+    </form>
+    <p id="membersStatus" tabindex="-1" role="status"></p>
+    <div id="members"></div>
+    <div class="row notice">
+      <button id="prev">{a.paging.previous}</button>
+      <button id="next">{a.paging.next}</button>
+    </div>
+    <section id="export" hidden>
+      <p>{a.export.note}</p>
+      <button id="csv">{a.export.button}</button>
+    </section>
+    <h2>{a.seats.heading}</h2>
+    <p id="seatStatus" role="status"></p>
+    <div id="lists" hidden>
+      <h3>{a.seats.reserved}</h3>
+      <ol id="reserved"></ol>
+      <p id="emptyReserved">{a.seats.emptyReserved}</p>
+      <h3>{a.seats.waiting}</h3>
+      <ol id="waiting"></ol>
+      <p id="emptyWaiting">{a.seats.emptyWaiting}</p>
+    </div>
+  </div>
+  <dialog aria-labelledby="question" id="remove">
+    <h2 id="question">{a.delete.heading}</h2>
+    <p id="warning"></p>
+    <form method="dialog" class="row">
+      <button value="no">{labels.actions.cancel}</button>
+      <button value="yes">{a.delete.confirmButton}</button>
+    </form>
+  </dialog>
+</Layout>
+<script src="../lib/admin.ts"></script>

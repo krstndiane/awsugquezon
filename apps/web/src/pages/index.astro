@@ -1,17 +1,30 @@
 ---
-// Placeholder from workspace setup (T1). The frontend task (T5) replaces it.
+import Layout from '../components/Layout.astro';
+import { pages } from '@cloud-quezon/content/pages';
+const p = pages.home;
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="robots" content="noindex" />
-    <title>AWS User Group Quezon</title>
-  </head>
-  <body>
-    <h1>AWS User Group Quezon</h1>
-    <p>Placeholder page.</p>
-  </body>
-</html>
+<Layout meta={p.meta} home>
+  <div class="wrap landing">
+    <div>
+      <h1>{p.heading}</h1>
+      <p class="purpose">{p.purpose}</p>
+      <div class="invitation">
+        <a class="button" href="/join">
+          {p.joinButton}
+          <span aria-hidden="true">→</span>
+        </a>
+        <a class="next" href="/events/kickoff-2027">
+          <strong>
+            {p.nextEvent.heading} · {p.nextEvent.name}
+          </strong>
+          {p.nextEvent.date}
+        </a>
+      </div>
+    </div>
+    <div class="scene">
+      <img src="/quezon.svg" width="500" height="480" alt="" />
+      <slot name="mascot" />
+    </div>
+  </div>
+</Layout>
