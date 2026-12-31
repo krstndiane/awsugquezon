@@ -50,7 +50,7 @@ Bounces and complaints: use the SES account suppression list, SES event metrics 
 - Astro builds directory pages (`/about/index.html`) and a `404.html`. A CloudFront Function rewrites `/about` and `/about/` to the file and adds the security headers.
 - The content security policy allows only `'self'` for scripts, styles, fonts and images, plus the Cognito sign-in domain in `connect-src`. T5 must not produce inline scripts or styles, including those Astro inlines by default.
 - CloudFront error pages apply to the whole distribution, including the API. Only 404 may have one, and it must keep status 404. Never replace 403.
-- The WAF rate limit answers 429.
+- The firewall blocks with its standard 403 and an HTML body, because custom WAF responses need the Pro plan. API Gateway throttling still answers 429 with JSON. The site treats a 403 whose body is not the contract error shape as a firewall block and shows the `rateLimited` text. It checks this before calling `toApiError`, which stays unchanged.
 - Build settings for the site: `PUBLIC_SITE_ORIGIN`, `PUBLIC_CONTACT_EMAIL`, `PUBLIC_SOCIAL_LINKS`, `PUBLIC_DPO_NAME`, `PUBLIC_COGNITO_DOMAIN`, `PUBLIC_COGNITO_CLIENT_ID`. A missing value shows `TBA`.
 - Cognito redirects to `/admin` after both sign-in and sign-out.
 

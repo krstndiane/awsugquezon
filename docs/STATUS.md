@@ -22,6 +22,7 @@ None.
 
 ## Decisions
 
+- The firewall answers 403, not 429, because the CloudFront Free plan has no custom WAF responses (reported by T6 from AWS documentation, 2026-12-31).
 - packages/contract is frozen at 759948d. Its 25 interpretations are accepted.
 - docs/INTERFACES.md settles what T4 to T7 share, including seat link expiry (end of the event day) and repeated sign-ups.
 - Dia approved running the Codex workers under the current ChatGPT workspace (2026-12-31).
