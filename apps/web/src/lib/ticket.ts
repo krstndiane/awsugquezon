@@ -23,9 +23,10 @@ function render(state: { heading: string; text: string }, label?: string, run?: 
 async function start() {
   const key = isSeat ? 'seat-token' : 'confirm-token';
   // Discard the previous ticket even when the replacement link is malformed.
-  let hash = location.hash;
+  const newLink = location.hash.startsWith('#token=');
+  let hash = newLink ? location.hash : '';
   try {
-    if (hash) sessionStorage.removeItem(key);
+    if (newLink) sessionStorage.removeItem(key);
     else hash = sessionStorage.getItem(key) ?? '';
   } catch {
     /* Storage may be blocked. The open page still works. */
@@ -41,14 +42,14 @@ async function start() {
   if (!contract) return render(p.error, labels.actions.retry, () => location.reload());
   const { readTokenFromHash, routes } = contract;
   const token = readTokenFromHash(hash);
-  if (token) {
+  if (newLink && token) {
     try {
       sessionStorage.setItem(key, '#token=' + token);
     } catch {
       /* Keep only in memory. */
     }
-  } else forget();
-  history.replaceState(null, '', location.pathname);
+  }
+  if (newLink && location.hash === hash) history.replaceState(null, '', location.pathname);
   if (!token) return render(p.invalid);
   const body: TokenRequest = { token };
   async function send(cancel = false) {

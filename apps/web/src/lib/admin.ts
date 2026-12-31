@@ -147,6 +147,13 @@ async function list(params: URLSearchParams, stack: string[]) {
       if (!bearer) return false;
       cursor = data.nextCursor ?? undefined;
     } while (!data.members.length && cursor);
+    // A cursor can point just past the final member. Keep the current rows
+    // and history until a forward request actually returns another page.
+    if (!data.members.length && stack.length > cursors.length) {
+      more = null;
+      info.textContent = '';
+      return true;
+    }
     query = params;
     cursors = stack;
     more = data.nextCursor;
