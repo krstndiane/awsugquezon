@@ -78,14 +78,14 @@ Logs contain fixed codes only. Match them as plain words: in the text log format
 
 ## Scripts for organizers
 
-Each script needs `--table NAME` and either `--region ap-southeast-1` or `--endpoint http://127.0.0.1:8000`. `--region` uses the AWS sign-in of the person who runs it. `--endpoint` is for DynamoDB Local and uses made-up credentials.
+Each script needs `--table NAME` and either `--region ap-southeast-1` or `--endpoint http://127.0.0.1:8000`. `--region` uses the AWS sign-in of the person who runs it. `--endpoint` is for DynamoDB Local and uses made-up credentials. Without `--yes`, a script only shows what it would do.
 
 ### Create the event: `seed:event`
 
 Create it once per environment. An existing event is never changed.
 
 ```bash
-pnpm --filter @cloud-quezon/api run seed:event --table NAME --title "AWS User Group Quezon Kickoff" --date 2027-01-22 --limit 120 --region ap-southeast-1
+pnpm --filter @cloud-quezon/api run seed:event --table NAME --title "AWS User Group Quezon Kickoff" --date 2027-01-22 --limit 120 --region ap-southeast-1 --yes
 ```
 
 Optional: `--start-time 13:00`, `--venue TEXT`, `--status CLOSED`. Keep the default id `kickoff-2027`, because the kickoff option on the form registers people for that id.
@@ -96,7 +96,7 @@ Optional: `--start-time 13:00`, `--venue TEXT`, `--status CLOSED`. Keep the defa
 pnpm --filter @cloud-quezon/api run update:event --table NAME --start-time 13:00 --venue "Sample Hall" --region ap-southeast-1
 ```
 
-It changes the start time, venue, status or limit, and shows the old and new values. Add `--yes` to save them. `TBA` empties the start time or venue. It refuses a limit below the places already taken and never touches the counters. After a higher limit, `cleanup` gives the new places to people waiting within about 10 minutes.
+It changes the start time, venue, status or limit, and shows the old and new values. `TBA` empties the start time or venue. It refuses a limit below the places already taken and never touches the counters. After a higher limit, `cleanup` gives the new places to people waiting within about 10 minutes.
 
 ### Check the data: `check:table`
 
@@ -105,6 +105,22 @@ pnpm --filter @cloud-quezon/api run check:table --table NAME --region ap-southea
 ```
 
 It only reads, and lists records that do not fit together: wrong counters, more seats than the limit, missing or orphaned email locks, registrations or tokens without a member, and people waiting while places are free. It prints ids, never names or emails, and exits with 1 when it finds a problem. This script is the only code that uses `Scan`. The person running it needs that permission. Free places with people waiting are normal for up to 10 minutes after a failure or a higher limit.
+
+With `--fix-counters` it also shows `placesTaken` and `waitingCount` as they are and as the registrations say, and corrects them with `--yes`. Stop the API first.
+
+### Restore one member: `restore:member`
+
+```bash
+pnpm --filter @cloud-quezon/api run restore:member --from COPY_TABLE --table LIVE_TABLE --member ID --region ap-southeast-1
+```
+
+Stop the API and the cleanup schedule first. The script copies what is missing of the profile, the email lock and the kickoff registration, in one transaction with the counters, and records it in the audit log. It never overwrites a record, and running it again changes nothing.
+
+- A former seat is reserved again if a place is free and nobody is waiting. Otherwise the person joins the waiting list with the original time, which usually makes them the first in line.
+- The counters are set to match the registrations, so a lost registration that was still counted is not counted twice.
+- Tokens are not restored. `cleanup` sends a ticket email with a new link once it runs again. An unconfirmed person can sign up again for a new link.
+- It refuses if the email belongs to another member now, if the person did not confirm within 7 days, or if the audit log cannot be read completely or lacks entries that the copy has.
+- It refuses a member whose deletion is in the audit log. Only if that deletion was a mistake, add `--deletion-was-a-mistake`. This is recorded too.
 
 ## Choices worth knowing
 

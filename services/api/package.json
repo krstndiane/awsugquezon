@@ -8,6 +8,7 @@
     "seed:event": "node scripts/seed-event.ts",
     "update:event": "node scripts/update-event.ts",
     "check:table": "node scripts/check-table.ts",
+    "restore:member": "node scripts/restore-member.ts",
     "typecheck": "tsc",
     "test": "vitest run"
   },

@@ -2,6 +2,7 @@ import { ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { emailKey } from '../src/data/keys.ts';
 import type { EventItem, MemberItem, RegistrationItem, Table } from '../src/data/store.ts';
 import { hasEnded } from '../src/domain/events.ts';
+import { countRegistrations } from './counters.ts';
 
 type Item = Record<string, unknown> & { PK: string; SK: string };
 
@@ -39,11 +40,9 @@ export async function findProblems(table: Table): Promise<string[]> {
 
   for (const event of events) {
     const name = `Event ${event.eventId}`;
-    const count = (...statuses: RegistrationItem['status'][]) =>
-      registrations.filter((r) => r.eventId === event.eventId && statuses.includes(r.status))
-        .length;
-    const taken = count('RESERVED', 'ATTENDED');
-    const waiting = count('WAITING');
+    const { placesTaken: taken, waitingCount: waiting } = countRegistrations(
+      registrations.filter(({ eventId }) => eventId === event.eventId),
+    );
     if (event.placesTaken !== taken) {
       problems.push(`${name}: placesTaken is ${event.placesTaken}, but ${taken} places are taken`);
     }
