@@ -1,4 +1,5 @@
 // pnpm check:ui exercises dist with intercepted fixtures, then starts a mock dev server.
+import { checkNavigation } from './check-navigation.ts';
 import { pages } from '@cloud-quezon/content/pages';
 import { errors, labels, form } from '@cloud-quezon/content';
 import { chromium, expect } from '@playwright/test';
@@ -171,6 +172,9 @@ try {
     }
   }
   if (!built) {
+    const navigation = await browser.newPage({ baseURL });
+    await checkNavigation(navigation);
+    await navigation.close();
     const page = await browser.newPage({ baseURL });
     const scenario = async (value: string) =>
       page.context().addCookies([{ url: baseURL, name: 'mock', value }]);
