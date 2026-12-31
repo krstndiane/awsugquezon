@@ -1,5 +1,5 @@
 import { request } from './api';
-const local = import.meta.env.DEV || import.meta.env.LOCAL_LOGIN;
+const local = import.meta.env.LOCAL_LOGIN;
 const domain: string = import.meta.env.PUBLIC_COGNITO_DOMAIN || '';
 const client_id: string = import.meta.env.PUBLIC_COGNITO_CLIENT_ID || '';
 const redirect_uri = new URL('/admin', import.meta.env.PUBLIC_SITE_ORIGIN || location.origin).href;

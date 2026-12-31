@@ -1,5 +1,5 @@
+import { routes } from './contract';
 import {
-  routes,
   type Member,
   type ListMembersResponse,
   type EventRegistrationsResponse,
@@ -133,11 +133,20 @@ async function list(params: URLSearchParams, stack: string[]) {
   info.textContent = a.members.loading;
   try {
     const search = new URLSearchParams(params);
-    const cursor = stack.at(-1);
-    if (cursor) search.set('cursor', cursor);
-    const response = await api(routes.listMembers.path + '?' + search.toString());
-    const data = (await response.json()) as ListMembersResponse;
-    if (!bearer) return false;
+    let cursor = stack.at(-1);
+    let data: ListMembersResponse;
+    const seen = new Set<string>();
+    do {
+      if (cursor) {
+        if (seen.has(cursor)) throw new Error();
+        seen.add(cursor);
+        search.set('cursor', cursor);
+      }
+      const response = await api(routes.listMembers.path + '?' + search.toString());
+      data = (await response.json()) as ListMembersResponse;
+      if (!bearer) return false;
+      cursor = data.nextCursor ?? undefined;
+    } while (!data.members.length && cursor);
     query = params;
     cursors = stack;
     more = data.nextCursor;
@@ -161,9 +170,13 @@ async function list(params: URLSearchParams, stack: string[]) {
 async function refresh(params: URLSearchParams, stack = [''], withSeats = false) {
   if (busy) return;
   lock(true);
-  status.textContent = '';
+  status.textContent = withSeats ? a.members.loading : '';
   const loaded = await list(params, stack);
-  if (loaded && withSeats) await seats();
+  if (loaded && withSeats) {
+    status.textContent = '';
+    el('membersHeading').focus();
+    await seats();
+  }
   if (!loaded && area.hidden) login.hidden = false;
   lock(false);
   if (loaded && !withSeats) rows.querySelector('summary')?.focus();
@@ -178,6 +191,7 @@ async function remove(id: string) {
     el('lists').hidden = true;
     status.textContent = a.delete.success;
     if (await list(query, [''])) await seats();
+    status.focus();
   } catch (error) {
     handle(error, a.delete.error);
   } finally {
@@ -200,6 +214,7 @@ async function download() {
     handle(error, a.export.error);
   } finally {
     lock(false);
+    if (!status.textContent) csv.focus();
   }
 }
 async function enter(params?: URLSearchParams) {
@@ -214,7 +229,10 @@ async function enter(params?: URLSearchParams) {
     await refresh(new URLSearchParams(), [''], true);
   } catch (error) {
     clear();
-    status.textContent = message(error, a.signInError);
+    status.textContent =
+      error instanceof Failure && error.detail.code !== 'RATE_LIMITED'
+        ? a.signInError
+        : message(error, a.signInError);
   }
 }
 el('in').onclick = () => void enter();

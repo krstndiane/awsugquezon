@@ -17,7 +17,9 @@ const f = a.filters;
     {a.signOut}
   </button>
   <div id="private" hidden>
-    <h2>{a.members.heading}</h2>
+    <h2 tabindex="-1" id="membersHeading">
+      {a.members.heading}
+    </h2>
     <p>
       {a.members.statuses.CONFIRMED} · <strong id="total"></strong>
     </p>

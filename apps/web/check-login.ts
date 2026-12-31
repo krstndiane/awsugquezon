@@ -1,4 +1,4 @@
-// Run after PUBLIC_COGNITO_DOMAIN=https://login.example.org PUBLIC_COGNITO_CLIENT_ID=sample pnpm run build. All requests are intercepted.
+// Run with pnpm check:login. All requests are intercepted.
 import { chromium, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { mockResponses } from '@cloud-quezon/contract/mocks';
@@ -7,6 +7,9 @@ const base = 'http://127.0.0.1:' + (process.env.WEB_PORT || 4399);
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
+  let wrongState = true;
+  let expired = false;
+  let tokenRequests = 0;
   let challenge: string | null = null;
   const token =
     'fake.' +
@@ -27,11 +30,18 @@ try {
             "<script>location.replace('" +
             base +
             '/admin?code=fake&state=' +
-            url.searchParams.get('state') +
+            (wrongState ? 'wrong' : url.searchParams.get('state')) +
             "')</script>",
         });
       }
       if (p === '/oauth2/token') {
+        tokenRequests++;
+        if (expired)
+          return r.fulfill({
+            status: 400,
+            json: { error: 'invalid_grant' },
+            headers: { 'access-control-allow-origin': base },
+          });
         const params = new URLSearchParams(req.postData() ?? '');
         assert.equal(
           createHash('sha256').update(params.get('code_verifier')!).digest('base64url'),
@@ -57,10 +67,18 @@ try {
           : mockResponses.listEventRegistrations.open.body,
       });
     }
-    return r.fulfill({ path: 'dist' + (p === '/admin' ? '/admin/index.html' : p) });
+    return r.fulfill({ path: '.local/login/dist' + (p === '/admin' ? '/admin/index.html' : p) });
   });
-  await page.goto(base + '/admin?code=fake&state=fake');
+  await page.goto(base + '/admin');
+  await page.locator('#in').press('Enter');
   await expect(page.locator('#status')).toContainText("couldn't");
+  assert.equal(tokenRequests, 0);
+  wrongState = false;
+  expired = true;
+  await page.locator('#in').press('Enter');
+  await expect.poll(() => tokenRequests).toBe(1);
+  await expect(page.locator('#status')).toContainText("couldn't");
+  expired = false;
   await page.locator('#in').press('Enter');
   await expect(page.locator('#lists')).toBeVisible();
   await expect(page.locator('#csv')).toBeVisible();

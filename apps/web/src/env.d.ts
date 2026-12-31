@@ -1,3 +1,4 @@
+/// <reference types="astro/client" />
 interface ImportMetaEnv {
   readonly LOCAL_LOGIN: boolean;
   readonly PUBLIC_COGNITO_DOMAIN?: string;

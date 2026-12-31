@@ -31,7 +31,7 @@ export async function request(url: string, options: RequestInit = {}) {
   });
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => undefined);
-    const { toApiError, errorResponseSchema } = await import('@cloud-quezon/contract');
+    const { toApiError, errorResponseSchema } = await import('./contract');
     const blocked = response.status === 403 && !errorResponseSchema.safeParse(body).success;
     throw new Failure(toApiError(blocked ? 429 : response.status, body));
   }

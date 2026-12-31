@@ -1,10 +1,5 @@
-import {
-  joinRequestSchema,
-  toFieldErrors,
-  type FieldErrorCode,
-  type JoinResponse,
-  routes,
-} from '@cloud-quezon/contract';
+import type { FieldErrorCode, JoinResponse } from '@cloud-quezon/contract';
+import { joinRequestSchema, toFieldErrors, routes } from './contract';
 import { form, errors, type FieldName } from '@cloud-quezon/content';
 import { pages } from '@cloud-quezon/content/pages';
 import { el, Failure, message, post } from './api';
@@ -24,6 +19,7 @@ function show(fields: Record<string, FieldErrorCode>) {
       .forEach((input) => input.setAttribute('aria-invalid', 'true'));
   }
   const first = signup.querySelector<HTMLElement>('[aria-invalid=true]') ?? problem;
+  if (first === problem) problem.textContent = pages.join.error;
   first.focus();
   first.scrollIntoView({ block: 'center' });
 }
@@ -41,6 +37,7 @@ async function submit() {
   if (!result.success) return show(toFieldErrors(result.error));
   button.disabled = true;
   button.textContent = form.submitting;
+  el('progress').textContent = form.submitting;
   try {
     await post<JoinResponse>(routes.joinMember.path, result.data);
     signup.reset();
@@ -54,6 +51,8 @@ async function submit() {
       return show(error.detail.fields);
     problem.textContent = message(error, pages.join.error);
     problem.focus();
+  } finally {
+    el('progress').textContent = '';
   }
 }
 signup.addEventListener('submit', (event) => {

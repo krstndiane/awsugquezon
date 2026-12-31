@@ -378,9 +378,12 @@ details {
   }
 }
 @media (max-width: 31rem) {
+  .team > div {
+    flex-direction: column;
+  }
   footer nav {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr));
   }
   .bar nav {
     width: 100%;

@@ -3,8 +3,6 @@ import { fill, labels } from '@cloud-quezon/content';
 import type { ConfirmResponse, SeatResponse, TokenRequest } from '@cloud-quezon/contract';
 import { el, Failure, message, post } from './api';
 
-const hash = location.hash;
-history.replaceState(null, '', location.pathname);
 const { seat, confirm } = pages;
 const ticket = el('ticket');
 const isSeat = ticket.dataset.seat === 'true';
@@ -23,8 +21,34 @@ function render(state: { heading: string; text: string }, label?: string, run?: 
 }
 
 async function start() {
-  const { readTokenFromHash, routes } = await import('@cloud-quezon/contract');
+  const key = isSeat ? 'seat-token' : 'confirm-token';
+  // Discard the previous ticket even when the replacement link is malformed.
+  let hash = location.hash;
+  try {
+    if (hash) sessionStorage.removeItem(key);
+    else hash = sessionStorage.getItem(key) ?? '';
+  } catch {
+    /* Storage may be blocked. The open page still works. */
+  }
+  const forget = () => {
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      /* Storage disabled. */
+    }
+  };
+  const contract = await import('./contract').catch(() => null);
+  if (!contract) return render(p.error, labels.actions.retry, () => location.reload());
+  const { readTokenFromHash, routes } = contract;
   const token = readTokenFromHash(hash);
+  if (token) {
+    try {
+      sessionStorage.setItem(key, '#token=' + token);
+    } catch {
+      /* Keep only in memory. */
+    }
+  } else forget();
+  history.replaceState(null, '', location.pathname);
   if (!token) return render(p.invalid);
   const body: TokenRequest = { token };
   async function send(cancel = false) {
@@ -60,6 +84,8 @@ async function start() {
       );
     } catch (error) {
       if (error instanceof Failure) {
+        if (error.detail.code === 'TOKEN_INVALID' || error.detail.code === 'TOKEN_EXPIRED')
+          forget();
         if (error.detail.code === 'TOKEN_INVALID') return render(p.invalid);
         if (error.detail.code === 'TOKEN_EXPIRED') {
           el('again').hidden = isSeat;
@@ -68,8 +94,8 @@ async function start() {
       }
       render(
         {
-          heading: p.error.heading,
-          text: message(error, cancel ? seat.cancel.error : p.error.text),
+          heading: cancel ? seat.cancel.error : p.error.heading,
+          text: message(error, p.error.text),
         },
         labels.actions.retry,
         () => void send(),
