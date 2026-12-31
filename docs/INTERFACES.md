@@ -53,6 +53,15 @@ Rules that match the deployed permissions:
 
 The event record is created once per environment by a T4 script, `pnpm --filter @cloud-quezon/api run seed:event`, that reads its values from arguments. The runbook will explain it. Agents run it only against DynamoDB Local.
 
+Operator scripts, run by a person with their own AWS sign-in and never by a Lambda function. Those from T4 need `--region` or `--endpoint`, and write only with `--yes`:
+
+| Command | Owner | Purpose |
+| --- | --- | --- |
+| `pnpm --filter @cloud-quezon/api run seed:event`, `update:event` | T4 | Create or change the event |
+| `pnpm --filter @cloud-quezon/api run check:table` | T4 | Read-only check; `--fix-counters` corrects `placesTaken` and `waitingCount` from the registrations |
+| `pnpm --filter @cloud-quezon/api run restore:member` | T4 | Copy one member from a restored table, with the email lock and event registration |
+| `pnpm --filter @cloud-quezon/infra run maintenance <stage> <stop, status or reopen>` | T6 | Stop or reopen the API and the cleanup schedule |
+
 Bounces and complaints: use the SES account suppression list, SES event metrics and alarms. No extra function.
 
 ## Website and CloudFront (T5 and T6)

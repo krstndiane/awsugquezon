@@ -1,0 +1,31 @@
+---
+import Layout from '../components/Layout.astro';
+import { pages } from '@cloud-quezon/content/pages';
+import { labels, fill } from '@cloud-quezon/content';
+const p = pages.contact;
+const contactEmail: string = import.meta.env.PUBLIC_CONTACT_EMAIL || labels.tba;
+const links = String(import.meta.env.PUBLIC_SOCIAL_LINKS || '')
+  .split(/[,\s]+/)
+  .filter((s) => URL.canParse(s) && s.startsWith('https://'));
+---
+
+<Layout meta={p.meta}>
+  <h1>{p.heading}</h1>
+  <p class="intro">{p.intro}</p>
+  <h2>{p.email.heading}</h2>
+  {contactEmail === labels.tba ? (
+    contactEmail
+  ) : (
+    <a href={'mailto:' + contactEmail}>{fill(p.email.address, { contactEmail })}</a>
+  )}
+  <h2>{p.social.heading}</h2>
+  {links.length
+    ? links.map((link) => (
+        <p>
+          <a href={link}>{link}</a>
+        </p>
+      ))
+    : p.social.empty}
+  <h2>{p.partners.heading}</h2>
+  <p>{fill(p.partners.text, { contactEmail })}</p>
+</Layout>

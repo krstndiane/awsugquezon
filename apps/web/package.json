@@ -4,19 +4,27 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "ASTRO_TELEMETRY_DISABLED=1 ASTRO_DEV_BACKGROUND=0 astro dev",
-    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "dev": "LOCAL_LOGIN=1 ASTRO_TELEMETRY_DISABLED=1 ASTRO_DEV_BACKGROUND=0 astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build && node check-dist.ts",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 ASTRO_PREVIEW_BACKGROUND=0 astro preview",
     "typecheck": "ASTRO_TELEMETRY_DISABLED=1 astro check",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:mock": "MOCK_API=1 pnpm run dev",
+    "serve:local": "LOCAL_LOGIN=1 ASTRO_TELEMETRY_DISABLED=1 astro build && LOCAL_LOGIN=1 pnpm run preview",
+    "check:login": "PUBLIC_COGNITO_DOMAIN=https://login.example.org PUBLIC_COGNITO_CLIENT_ID=sample ASTRO_TELEMETRY_DISABLED=1 astro build --outDir .local/login/dist && node check-login.ts",
+    "check:ui": "pnpm run build && BUILT=1 node check-ui.ts && ASTRO_TELEMETRY_DISABLED=1 LOCAL_LOGIN=1 MOCK_API=1 node check-ui.ts"
   },
   "dependencies": {
     "@cloud-quezon/content": "workspace:*",
     "@cloud-quezon/contract": "workspace:*",
-    "astro": "^7.5.5"
+    "@fontsource-variable/montserrat": "^6.0.2",
+    "astro": "^7.5.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "typescript": "~6.0.3"
   }
 }
