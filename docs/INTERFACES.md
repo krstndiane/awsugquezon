@@ -10,7 +10,7 @@ Written by the lead on 2026-12-31 so T4, T5, T6 and T7 can run in parallel. `doc
 - **Signing up again while `PENDING`:** the newest details replace the old ones, a new confirmation email is sent, the 7 days restart, and only the newest confirmation link works.
 - **Signing up again while `CONFIRMED`:** nothing changes. Only the `alreadyRegistered` email is sent, using the stored name.
 - **Waiting order** is the order of confirmation.
-- **Failed email:** a change that is already saved is not undone. Log a failure code without personal data, so an alarm can count it.
+- **Failed email:** a change that is already saved is not undone. A ticket email that was not sent is remembered with the registration and tried again by `cleanup`, so a person may in rare cases get it twice. Log a failure code without personal data, so an alarm can count it.
 - `POST /api/members` must not reveal through its status, body or obvious timing whether an email is known.
 
 ## Lambda functions (T4 writes, T6 deploys)
@@ -26,7 +26,7 @@ Each file is `services/api/src/handlers/<name>.ts` and exports `handler`. T6 bun
 | `admin-read` | `listMembers`, `listEventRegistrations` | No |
 | `admin-export` | `exportMembers` | No |
 | `admin-delete` | `deleteMember` | Yes, when someone is promoted |
-| `cleanup` | EventBridge schedule, hourly: deletes unconfirmed members and email locks older than 7 days | No |
+| `cleanup` | EventBridge schedule, every 10 minutes: deletes unconfirmed members and email locks older than 7 days, gives free places to people waiting if an earlier request stopped halfway, and sends ticket emails that were saved but not sent | Yes |
 
 Until T4 is merged, T6 tests use stub handlers inside `infra/`. After the merge, synth must use the real files.
 
@@ -47,6 +47,7 @@ Rules that match the deployed permissions:
 - `admin-export` reads the same way and can also use `PutItem`, only for keys starting with `AUDIT#`.
 - `join`, `confirm`, `seat`, `admin-delete` and `cleanup` read and write items, including in transactions.
 - Email goes out through the SES v2 `SendEmail` call, from `MAIL_FROM`, with `SES_CONFIGURATION_SET`.
+- `cleanup` also uses `SITE_ORIGIN`, `MAIL_FROM`, `CONTACT_EMAIL` and `SES_CONFIGURATION_SET`.
 - `join`, `confirm`, `seat` and `admin-delete` have a 29-second timeout, because they retry for up to 20 seconds when many people compete for seats.
 - When an email cannot be sent, the log line contains the exact word `EMAIL_SEND_FAILED` and no personal data. An alarm counts it.
 

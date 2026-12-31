@@ -7,7 +7,7 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T1 Workspace setup | Infrastructure | claude-opus-5-6 | `task_0feb5bdab874` | Merged; checks rerun by the lead from a clean clone |
 | T2 API contract | Backend | claude-opus-5-6 | `task_509c22bc7acf` | Merged and frozen; checks rerun by the lead on the merged code |
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
-| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | In review by gpt-6.3-astra; one unstable test found by the lead |
+| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Fixing review findings: 3 blocking, 7 major, 3 minor |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Fixing review findings: 0 blocking, 4 major, 10 minor |
 | T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Fixing review findings: 2 blocking, 5 major, 3 minor |
 | T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Started |
@@ -22,6 +22,7 @@ None.
 
 ## Decisions
 
+- T4 review: sign-up answers after a fixed minimum time instead of through a queue, and the scheduled `cleanup` function finishes interrupted promotions and unsent ticket emails. Both keep the architecture as it is.
 - T6 review, preview and production: they stay in one AWS account for release 1. A deployment to preview therefore has the same power as one to production, so both need approval from the same people. A separate preview account is the stronger option; Dia has been asked.
 - T6 review, restore: the live table stays in use and only damaged records are copied back. Replacing the whole table is the last resort, with every function stopped until the data is checked.
 - T6 review, 404: CloudFront may replace the body of an API 404, because the site relies on the status.
