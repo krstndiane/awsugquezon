@@ -51,7 +51,7 @@ import { labels } from '@cloud-quezon/content';
               : fill(labels.event.placesLeft, { placesLeft: n });
         if (registration && !n) el('registerLink').textContent = pages.event.register.waitingButton;
       }
-      if (!choice) {
+      if (document.getElementById('time')) {
         if (event.startTime) {
           const [hour, minute] = event.startTime.split(':');
           el('time').textContent =
@@ -65,9 +65,10 @@ import { labels } from '@cloud-quezon/content';
       }
     } catch (error) {
       status.textContent = message(error, labels.event.placesUnavailable);
-      if (!choice) {
-        el('time').textContent = pages.event.states.error;
-        el('venue').textContent = pages.event.states.error;
+      if (document.getElementById('time')) {
+        const unknown = choice ? labels.tba : pages.event.states.error;
+        el('time').textContent = unknown;
+        el('venue').textContent = unknown;
       }
     }
   }

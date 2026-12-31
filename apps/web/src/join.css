@@ -1,0 +1,327 @@
+/* The Join page: the grove on one side, the form on the other. */
+main.bleed {
+  display: grid;
+}
+body:has(main.bleed) > header {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  color: var(--cream);
+}
+aside {
+  display: flex;
+  align-items: flex-end;
+  min-height: min(86svh, 34rem);
+  padding: 7rem 5.5vw 2.2rem;
+  color: var(--cream);
+  background:
+    linear-gradient(rgb(12 18 30 / 62%), transparent 9rem),
+    linear-gradient(transparent 36%, rgb(22 30 45 / 82%) 62%, var(--navy) 84%),
+    url('/join.webp') 50% -5.5rem / auto 100% no-repeat var(--navy);
+}
+aside h1 {
+  margin: 0 0 1rem;
+  color: inherit;
+  font-size: clamp(3.4rem, 7vw, 6.6rem);
+}
+aside p {
+  max-width: 28rem;
+  margin: 0 0 0.7rem;
+}
+aside .lead {
+  font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+#signup,
+#success {
+  width: min(89%, 46rem);
+  margin: auto;
+  padding-block: clamp(2rem, 7.6vw, 8rem) clamp(4rem, 8vw, 7rem);
+}
+.hint {
+  margin: 0;
+  font-weight: 600;
+}
+#summary {
+  margin-top: 1.4rem;
+  padding: 1.2rem 1.4rem;
+  border: 3px solid var(--brown);
+  border-radius: 1.2rem;
+  background: white;
+}
+#summary p {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+#summary ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+#summary li + li {
+  margin: 0;
+}
+#summary a {
+  display: inline-block;
+  padding-block: 0.35rem;
+  color: var(--brown);
+}
+#join {
+  margin: 0;
+}
+.group {
+  margin-top: clamp(2.6rem, 5vw, 4.2rem);
+  padding-top: 1.3rem;
+  border-top: 3px solid var(--brown);
+}
+.group h2 {
+  margin: 0 0 1.8rem;
+  font-size: clamp(1.9rem, 3.4vw, 2.9rem);
+}
+.step {
+  float: right;
+  margin: 0.45rem 0 0 1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.group .field {
+  margin: 0 0 1.8rem;
+}
+.group small {
+  margin: 0.15rem 0 0;
+}
+.group legend {
+  padding: 0;
+}
+.group :is(input:not([type='radio'], [type='checkbox']), select, textarea) {
+  margin-top: 0.55rem;
+  padding: 0.8rem 1rem;
+  border-radius: 0.9rem;
+  min-height: 56px;
+}
+.pair {
+  display: grid;
+  gap: 0 1.4rem;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+}
+.tiles.short {
+  grid-template-columns: 1fr 1fr;
+}
+.tiles .choice,
+.group .field > .choice {
+  align-items: center;
+  min-height: 56px;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--navy);
+  border-radius: 0.9rem;
+  background: white;
+  font-weight: 600;
+  line-height: 1.4;
+  transition:
+    background-color 0.15s,
+    transform 0.15s;
+}
+.group .field > .choice {
+  align-items: flex-start;
+}
+.group .choice:active {
+  transform: scale(0.985);
+}
+.group .choice:hover {
+  background: color-mix(in srgb, var(--brown) 9%, white);
+}
+.group .choice:has(:checked) {
+  color: white;
+  border-color: var(--brown);
+  background: var(--brown);
+}
+.group .choice:has(:focus-visible) {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+}
+.group .choice input,
+.group .choice input:is(:focus-visible, [aria-invalid]) {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 0;
+  outline: 0;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+  background: none;
+}
+.group .choice input:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 3px;
+}
+.group .choice input[type='checkbox'] {
+  margin-top: 0.05rem;
+  border-radius: 0.35rem;
+}
+.group .choice input:checked::before {
+  content: '';
+  width: 0.38rem;
+  height: 0.72rem;
+  margin-top: -0.16rem;
+  border: solid currentcolor;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.group .choice:has([aria-invalid]) {
+  border-color: var(--brown);
+  outline: 2px solid var(--brown);
+}
+.group .choice:has(:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+.group .note {
+  margin-top: 0.8rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.9rem;
+  color: var(--cream);
+  background: var(--navy);
+  font-size: 1rem;
+  font-weight: 600;
+}
+#kickoff {
+  margin-bottom: 2rem;
+  padding: clamp(1.3rem, 3.4vw, 2.2rem);
+  border-radius: 1.5rem;
+  background: var(--purple);
+}
+#kickoff h3 {
+  margin: 0 0 1.1rem;
+  color: var(--navy);
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+#kickoff dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 2.4rem;
+  margin: 0;
+}
+#kickoff dl > div {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+#kickoff dt {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+#kickoff dd {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+#places {
+  margin: 1.1rem 0 1.6rem;
+  font-weight: 800;
+}
+#kickoff .field {
+  margin: 0;
+}
+#kickoff .error {
+  color: var(--navy);
+}
+#submit {
+  width: 100%;
+  min-height: 64px;
+  font-size: 1.2rem;
+}
+#success img {
+  display: block;
+  width: min(62vw, 300px);
+  height: auto;
+  margin-bottom: 1.5rem;
+}
+#success h1 {
+  font-size: clamp(2.6rem, 6vw, 4.8rem);
+}
+#success h1:focus {
+  outline: 0;
+}
+#success ol {
+  margin: 0 0 1.4rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+#success li {
+  counter-increment: step;
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  margin: 0;
+  padding: 0.9rem 0;
+  border-top: 3px solid var(--brown);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+#success li::before {
+  content: counter(step);
+  color: var(--brown);
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+@media (max-width: 63.99rem) {
+  body:has(#pitch[hidden]) aside {
+    min-height: 9rem;
+    padding: 0;
+    background: var(--navy);
+  }
+}
+@media (min-width: 26rem) and (max-width: 63.99rem) {
+  body:has(#pitch:not([hidden])) aside {
+    background-position:
+      0 0,
+      0 0,
+      0 54%;
+    background-size:
+      auto,
+      auto,
+      135% auto;
+  }
+}
+@media (min-width: 48rem) {
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+  #submit {
+    width: auto;
+    padding-inline: 3rem;
+  }
+}
+@media (min-width: 64rem) {
+  main.bleed {
+    grid-template-columns: minmax(22rem, 38fr) 62fr;
+  }
+  aside {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding: 8rem 3.4vw 3.4vw 4vw;
+    background-position:
+      0 0,
+      0 0,
+      50% -11svh;
+  }
+  body:has(main.bleed) > header nav {
+    color: var(--navy);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .group .choice {
+    transition: none;
+  }
+}

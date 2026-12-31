@@ -1,0 +1,93 @@
+---
+import { form as f, type FieldName } from '@cloud-quezon/content';
+interface Props {
+  name: FieldName;
+}
+const { name } = Astro.props;
+const field = f.fields[name];
+const help = 'help' in field ? field.help : '';
+const check = name === 'privacyConsent' || name === 'emailUpdates';
+const required = name !== 'emailUpdates' && name !== 'topicInterest';
+// Long lists stay a menu; short ones are shown in full as large tiles.
+const options =
+  name === 'attendKickoff' || name === 'isUnder18'
+    ? { true: f.yes, false: f.no }
+    : 'options' in field && name !== 'municipality'
+      ? field.options
+      : undefined;
+// The note for guardians appears under the answer that needs it.
+const note = name === 'isUnder18';
+const description = `${help ? name + '-help ' : ''}${name}-error`;
+const complete = { fullName: 'name', email: 'email', organization: 'organization' };
+---
+
+<fieldset class="field">
+  {options ? (
+    <legend>{field.label}</legend>
+  ) : (
+    !check && (
+      <label for={name}>
+        {field.label}
+        {!required && ' (' + f.optional + ')'}
+      </label>
+    )
+  )}
+  {help && !note && <small id={name + '-help'}>{help}</small>}
+  {options ? (
+    <div class:list={['tiles', { short: name === 'attendKickoff' || name === 'isUnder18' }]}>
+      {Object.entries(options).map(([value, label], i) => (
+        <label class="choice">
+          <input
+            type="radio"
+            id={i ? undefined : name}
+            name={name}
+            value={value}
+            required
+            aria-describedby={description}
+          />
+          {label}
+        </label>
+      ))}
+    </div>
+  ) : check ? (
+    <label class="choice">
+      <input
+        type="checkbox"
+        id={name}
+        name={name}
+        required={required}
+        aria-describedby={description}
+      />
+      <span>
+        {field.label}
+        {!required && ' (' + f.optional + ')'}
+      </span>
+    </label>
+  ) : 'options' in field ? (
+    <select name={name} id={name} required aria-describedby={description}>
+      <option value="">{f.selectPlaceholder}</option>
+      {Object.entries(field.options).map(([key, value]) => (
+        <option value={key}>{value}</option>
+      ))}
+    </select>
+  ) : name === 'topicInterest' ? (
+    <textarea name={name} id={name} aria-describedby={description} rows="3" />
+  ) : (
+    <input
+      type={name === 'email' ? 'email' : 'text'}
+      name={name}
+      id={name}
+      autocomplete={complete[name as keyof typeof complete]}
+      required
+      aria-describedby={description}
+    />
+  )}
+  {note && (
+    <div role="status">
+      <small id={name + '-help'} class="note" hidden>
+        {help}
+      </small>
+    </div>
+  )}
+  <span class="error" id={name + '-error'}></span>
+</fieldset>

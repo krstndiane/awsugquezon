@@ -12,7 +12,24 @@
   "success": {
     "heading": "Check your email",
     "text": "We sent an email to the address you entered. Open it and follow the steps there.",
-    "hint": "It can take a few minutes to arrive. Check your spam folder too."
+    "hint": "It can take a few minutes to arrive. Check your spam folder too.",
+    "steps": {
+      "open": "Open the email we sent to the address you entered.",
+      "confirm": "Follow the steps in the email."
+    }
   },
-  "error": "We couldn't send your form. Your answers are still here, so you can try again."
+  "error": "We couldn't send your form. Your answers are still here, so you can try again.",
+  "memberBenefit": "As a member, you can join our events, learn about AWS and meet others who share the interest.",
+  "freeNote": "Joining the group is free. New sign-ups get an email to confirm their address.",
+  "timeNote": "Time to fill in the form: about {{minutes}} min.",
+  "groups": {
+    "aboutYou": "1. About you",
+    "interests": "2. Your AWS interests",
+    "kickoffConsent": "3. Kickoff and consent"
+  },
+  "stepLabel": "{{step}} of {{total}}",
+  "errorSummary": {
+    "one": "1 answer needs your attention.",
+    "many": "{{count}} answers need your attention."
+  }
 }

@@ -9,7 +9,7 @@ Updated 2027-01-01 by the lead. Orca run: `run_04b751874d56`.
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
 | T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Second fix round done (363c77a); removing `restore:member`, then review by claude-sonnet-5-6 |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Merged; all review findings closed |
-| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | All findings closed except the restore guide; removing that guide, then review by claude-sonnet-5-6 |
+| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Merged (de43b5a) |
 | T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Accepted (19fd5d6): API 124 of 124 and 141 of 141 on each of three browsers against the real product, run by T7; merges after T4, then the lead reruns it |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
 | T9 Launch runbook | Lead | claude-opus-5-6 | none | Waiting for T8 |
@@ -22,7 +22,27 @@ None. gpt-6.3-astra has been unavailable since 2026-12-31, because the ChatGPT w
 
 ## Branches
 
-`integration` holds accepted work. `api-data` (T4), `aws-infra` (T6) and `test-suite` (T7) are unfinished: they are not approved or not merged yet, so do not deploy them. `main` is not pushed until release 1 is approved.
+`integration` holds accepted work. `api-data` (T4) and `test-suite` (T7) are unfinished: they are not approved or not merged yet, so do not deploy them. `main` is not pushed until release 1 is approved.
+
+## Website update 01
+
+Instructions: `docs/UPDATE_01.md` (from Dia, 2027-01-01). Order: finish and merge T4, T6 and T7, then U2 and U3, review U4, then T8.
+
+| Task | Model | Orca task | State |
+| --- | --- | --- | --- |
+| U1 Copy | claude-sonnet-5-6 | `task_f55ed436755a` | Merged (1b857fb) |
+| U2 Logo, page removal, Join, sound | claude-opus-5-6 | not created | Waits for T7 |
+| U3 Tests | claude-opus-5-6 | not created | Waits for T7 |
+| U4 Review | claude-sonnet-5-6 | not created | Waits for U2 and U3 |
+| Final review of T6 | claude-sonnet-5-6 | `task_1c0e28282799` | Approved at 9fe7dc8; follow-ups closed in de43b5a; merged |
+| Final review of T4 | claude-sonnet-5-6 | see Orca | Running on 33857c2, which passed two full test runs (269 of 269) |
+
+- Dia chose claude-opus-5-6 to build U2, because gpt-6.3-astra still has no credits (2027-01-01). Sonnet therefore does U4.
+- The update stays in the existing Orca run, so mail about T4 and T6 keeps reaching the lead.
+- Dia chose the 3D design on `grove-home` as the website (2027-01-01), with the logo, without the core team, and with a better Join page. The lead built it there, so it replaces U2 apart from the sounds, which are not built. The home page is about 260 KB, over the 200 KB target; Dia had been told about 250 KB. Its check allows 280 KB for that page only. The T7 browser tests still need updating for it.
+- Joining is free. Whether the kickoff has an entrance fee is not decided, so no page may say it is free.
+- Join success step 2 is "Follow the steps in the email.", because an already registered address has nothing to confirm. `timeNote` stays hidden until someone measures the time.
+- For the runbook: link preview tags need the absolute site address once Dia chooses the domain.
 
 ## Decisions
 

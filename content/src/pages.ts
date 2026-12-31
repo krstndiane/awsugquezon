@@ -1,5 +1,4 @@
 import home from '../pages/home.json' with { type: 'json' };
-import about from '../pages/about.json' with { type: 'json' };
 import events from '../pages/events.json' with { type: 'json' };
 import event from '../pages/event.json' with { type: 'json' };
 import join from '../pages/join.json' with { type: 'json' };
@@ -11,7 +10,6 @@ import admin from '../pages/admin.json' with { type: 'json' };
 
 export const pages = {
   home,
-  about,
   events,
   event,
   join,

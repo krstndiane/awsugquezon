@@ -30,9 +30,8 @@ Dates: code complete January 6, 2027; tested January 7; ready to launch January 
 | Page | Contents |
 | --- | --- |
 | `/` | Group name, one sentence of purpose, next event, Join button. Nothing else on the first screen. |
-| `/about` | Mission, core team, link to https://awsug.ph |
 | `/events` and `/events/{slug}` | Kickoff details, program, places left |
-| `/join` | Membership form with the kickoff option |
+| `/join` | Membership form in three groups on one page, with the kickoff option |
 | `/confirm` | Opened from the confirmation email; a button completes the confirmation |
 | `/seat` | Opened from the ticket email; shows seat status and a cancel button |
 | `/contact` | Group email, social links, partner inquiries |
@@ -161,7 +160,8 @@ Errors use one shape: `{ "error": { "code": "...", "message": "...", "fields": {
 - Never use purple or orange for small text on cream. Their contrast is 3.4 and 2.0.
 - Typeface: Montserrat, self-hosted.
 - Calm and uncrowded, with generous space. Design for a 360 px phone first.
-- The coconut mascot is tentative. Use one replaceable image slot. The layout must look complete without it.
+- Logo: the palm and coconut ninja files in `docs/branding/`. Follow section 4 of `docs/UPDATE_01.md` for where each one goes. Keep the image paths in one place so they can be replaced.
+- Sound effects: short, quiet, made in code, only after a person's action, with an on/off button. Follow section 7 of `docs/UPDATE_01.md`.
 - WCAG 2.1 AA: labels on every field, visible focus, keyboard use, errors tied to fields, reduced-motion support.
 - Target: under 200 KB transferred on the first load of public pages, fonts included.
 
@@ -321,7 +321,7 @@ You are the frontend agent for the AWS User Group Quezon website. Read docs/BUIL
 Build every release 1 page with Astro and TypeScript. Send browser JavaScript only where it is needed: the join form, confirmation, seat page, places left and organizer page.
 
 - The first screen of the home page shows only the group name, one sentence of purpose, the next event and the Join button. It must feel calm, professional and specific to Quezon, not like a template.
-- Use the colors and rules in section 6 as design tokens. Do not add other brand colors. The mascot slot must be optional.
+- Use the colors and rules in section 6 as design tokens. Do not add other brand colors. Use the logo files in `docs/branding/` as `docs/UPDATE_01.md` says.
 - Take all copy from content/. If text is missing, show a clear placeholder and report it. Do not invent facts, partners, member numbers, speakers or testimonials.
 - Use the schemas and types from packages/contract for forms and API calls. Do not copy or redefine them.
 - The join form works well with one hand on a phone. Validate in the browser, show server errors beside the right field, keep entered values after an error and prevent double submission.
@@ -384,7 +384,7 @@ Write the text for every release 1 page, form label, help text, error message an
 
 - Use clear, warm, professional English that a first-year student and a working engineer both understand. Use short sentences and no hype.
 - Facts you may use: the group is a new volunteer community in Quezon Province intended as a local chapter of AWS User Group Philippines; professionals and students are welcome; the kickoff is January 22, 2027, for 75 to 100 people; it introduces what AWSUG is and how membership supports a cloud career; the group plans 1 to 2 events a month.
-- Core team: Kristina Diane Aviles, Lead; Chrysler Anonuevo, Program and Speakers; Heart Mabini, Marketing and Community; Aizee Lorin Saturay, Logistics and Venue; Sam Tanafranca, Technical and Workshops.
+- Do not publish core team names or roles. There is no About page; the mission and the https://awsug.ph link go on Home, below the first screen.
 - Do not claim official AWS or AWSUG.PH recognition. Do not promise credits, vouchers or swag. Do not name partner schools or sponsors as confirmed. Mark unknown facts as TBA.
 - Emails: confirm your membership, seat reserved, waiting list, seat now available, seat cancelled, already registered. Give each a subject, plain text and one main action.
 - Footer notice: this is a volunteer community, and AWS is a trademark of Amazon.com, Inc. or its affiliates.

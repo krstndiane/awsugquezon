@@ -7,7 +7,6 @@
     "menu": "Menu",
     "close": "Close menu",
     "home": "Home",
-    "about": "About",
     "events": "Events",
     "join": "Join",
     "contact": "Contact",
@@ -40,5 +39,6 @@
     "placesLoading": "Checking places left…",
     "placesUnavailable": "We can't show places left right now.",
     "closed": "Registration is closed."
-  }
+  },
+  "soundEffects": "Sound effects"
 }

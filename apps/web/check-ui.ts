@@ -20,15 +20,17 @@ const server =
   process.env.MOCK_API === '1' && !built
     ? await (await import('astro')).dev({ logLevel: 'silent' })
     : undefined;
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  // The 3D home page needs the graphics chip; without one it runs, but very slowly
+  args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'],
+});
 const failures: string[] = [];
 const folder = '.local/screens';
 mkdirSync(folder, { recursive: true });
 try {
-  for (const width of [360, 768, 1280]) {
+  for (const width of process.env.WIDTH ? [Number(process.env.WIDTH)] : [360, 768, 1280]) {
     for (const path of [
       '/',
-      '/about',
       '/events',
       '/events/kickoff-2027',
       '/contact',
@@ -76,8 +78,12 @@ try {
                   ? 'image/svg+xml'
                   : file.endsWith('.woff2')
                     ? 'font/woff2'
-                    : 'text/html';
-          bytes += type === 'font/woff2' ? body.length : gzipSync(body).length;
+                    : file.endsWith('.webp')
+                      ? 'image/webp'
+                      : file.endsWith('.png')
+                        ? 'image/png'
+                        : 'text/html';
+          bytes += /woff2|webp|png/.test(type) ? body.length : gzipSync(body).length;
           await route.fulfill({
             body,
             contentType: type,
@@ -112,21 +118,6 @@ try {
       if (path === '/events') await expect(page.locator('#places')).toContainText('37');
       const prefix = width + ' ' + path;
       if (built) await expect(page.locator('html')).not.toHaveAttribute('data-csp-eval', 'blocked');
-      if (width === 360 && path === '/about') {
-        assert.ok(
-          await page
-            .locator('.team > div')
-            .evaluateAll(
-              (rows) =>
-                rows.length > 0 &&
-                rows.every(
-                  (r) =>
-                    r.querySelector('dd')!.getBoundingClientRect().top >=
-                    r.querySelector('dt')!.getBoundingClientRect().bottom,
-                ),
-            ),
-        );
-      }
       const result = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
@@ -136,7 +127,8 @@ try {
       if (overflow) failures.push(prefix + ' overflow');
       await page.screenshot({
         path: folder + '/' + width + '-' + (path.slice(1).replaceAll('/', '-') || 'home') + '.png',
-        fullPage: true,
+        // The story scrolls through 17 screens, more than one picture can hold
+        fullPage: path !== '/',
       });
       if (width === 360 && path === '/') {
         await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
@@ -167,7 +159,8 @@ try {
       }
       if (!tabs || tabs === 60) failures.push(prefix + ' tab cycle');
       console.log(prefix, tabs, built ? bytes : '');
-      if (bytes > 200000) failures.push(prefix + ' over budget');
+      // Dia chose the 3D home page knowing it is heavier (2027-01-01); it loads after the first picture
+      if (bytes > (path === '/' ? 280000 : 200000)) failures.push(prefix + ' over budget');
       await context.close();
     }
   }
@@ -191,6 +184,8 @@ try {
             ? page.locator('[name=' + name + '][value=' + String(value) + ']')
             : control
         ).press('Space');
+      else if ((await control.count()) > 1)
+        await page.locator('[name=' + name + '][value=' + String(value) + ']').press('Space');
       else if ((await control.evaluate((e) => e.tagName)) === 'SELECT')
         await control.selectOption(String(value));
       else await control.fill(String(value));
@@ -259,7 +254,7 @@ try {
     await expect(page.locator('#action')).toBeVisible();
     await press('#action');
     await expect(page.locator('h1')).toContainText('waiting');
-    await page.goto('/about');
+    await page.goto('/contact');
     await page.goBack();
     await expect(page.locator('#action')).toBeVisible();
     await scenario('alreadyConfirmed');

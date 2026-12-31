@@ -36,11 +36,22 @@
       "full": "Full",
       "closed": "Closed"
     },
-    "team": "Team",
     "seed": "Every grove starts with one coconut",
     "grow": {
       "heading": "Grow with us",
       "text": "Professionals and students are welcome."
+    },
+    "missionLabel": "Mission",
+    "welcome": {
+      "heading": "Who can join",
+      "people": ["Professionals", "Students", "Educators", "And you"]
     }
+  },
+  "pictureAlt": "A cartoon ninja with a coconut head resting on the trunk of a palm tree.",
+  "philippines": {
+    "heading": "AWS User Group Philippines",
+    "text": "Learn about the wider community in the Philippines.",
+    "linkLabel": "Visit awsug.ph",
+    "url": "https://awsug.ph"
   }
 }

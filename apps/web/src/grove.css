@@ -101,36 +101,40 @@ body {
   border: 0;
   padding: 0;
 }
-#team {
+#welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 346px) minmax(0, 1fr);
+  gap: clamp(28px, 7vw, 130px);
+  align-items: center;
   color: var(--brown);
 }
-#team h2 {
-  margin-bottom: 0.9em;
+#welcome img {
+  width: 100%;
+  height: auto;
+  transform-origin: 20% 90%;
+}
+#welcome h2 {
+  margin-bottom: 0.8em;
   color: var(--navy);
   font-size: clamp(1.1rem, 1.6vw, 1.9rem);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-#team li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 20px;
+#welcome li {
   margin: 0;
-  padding: clamp(8px, 0.72vw, 14px) 0;
+  padding: clamp(6px, 0.8vw, 15px) 0;
   border-top: 3px solid var(--brown);
 }
-#team b {
-  font-size: clamp(1.7rem, 5vw, 6rem);
+#welcome b {
+  font-size: clamp(2rem, 6.2vw, 7.4rem);
   font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.04;
+  letter-spacing: -0.05em;
+  line-height: 1.02;
 }
-#team span {
+#welcome p {
+  padding-top: 1em;
   color: var(--navy);
-  font-size: clamp(0.9rem, 1.45vw, 1.75rem);
   font-weight: 600;
-  text-align: right;
 }
 #shade {
   position: absolute;
@@ -224,7 +228,7 @@ html:not(.grove) #cream {
   overflow: hidden;
   background: var(--cream);
 }
-html:not(.grove) #team {
+html:not(.grove) #welcome {
   position: relative;
 }
 html:not(.grove) #seed {
@@ -353,10 +357,10 @@ html:not(.grove) #seed {
   gap: clamp(18px, 2.8vw, 58px);
   justify-content: end;
 }
-.grove #team {
+.grove #welcome {
   position: absolute;
   inset: 0;
-  padding: clamp(84px, 8.6vw, 166px) calc(var(--pad) + 44px) 0 var(--pad);
+  padding: clamp(84px, 7vw, 130px) calc(var(--pad) + 60px) clamp(20px, 3vw, 50px) var(--pad);
 }
 .grove #seed h2 {
   max-width: 7em;
@@ -477,12 +481,13 @@ html:not(.grove) #seed {
     grid-template-columns: 1fr 1fr;
     justify-content: start;
   }
-  #team li {
-    flex-direction: column;
-    gap: 2px;
+  #welcome {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 14px;
   }
-  #team span {
-    text-align: left;
+  #welcome img {
+    width: min(62vw, 32vh);
   }
   .grove #load {
     display: none;

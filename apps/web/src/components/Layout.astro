@@ -1,16 +1,19 @@
 ---
 import { labels as l, errors } from '@cloud-quezon/content';
 import '../style.css';
+import Brand from './Brand.astro';
+import { logo } from '../lib/logo';
 interface Props {
   meta: { title: string; description: string };
   home?: boolean;
   wide?: boolean;
+  /** The page draws its own full-width layout. */
+  bleed?: boolean;
   interactive?: boolean;
 }
-const { meta, home, wide, interactive } = Astro.props;
+const { meta, home, wide, bleed, interactive } = Astro.props;
 const links = [
   ['/', l.nav.home],
-  ['/about', l.nav.about],
   ['/events', l.nav.events],
   ['/join', l.nav.join],
   ['/contact', l.nav.contact],
@@ -26,6 +29,12 @@ const links = [
     <meta name="description" content={meta.description} />
     <meta name="referrer" content="no-referrer" />
     <title>{meta.title}</title>
+    <link rel="icon" type="image/png" href={logo.icon} />
+    <link rel="apple-touch-icon" href={logo.appleIcon} />
+    <meta name="theme-color" content="#161e2d" />
+    <meta property="og:title" content={meta.title} />
+    <meta property="og:description" content={meta.description} />
+    <meta property="og:type" content="website" />
     {home && <script is:inline src="/grove-gate.js" />}
     {home && <link rel="preload" as="image" href="/grove.webp" />}
   </head>
@@ -36,11 +45,9 @@ const links = [
           {l.skipToContent}
         </a>
         <div class="wrap bar">
-          <a class="brand" href="/">
-            {l.siteName}
-          </a>
+          <Brand href="/" />
           <nav>
-            {links.slice(1, 5).map(([url, label]) => (
+            {links.slice(1, 4).map(([url, label]) => (
               <a
                 href={url}
                 aria-current={Astro.url.pathname.replace(/\/$/, '') === url ? 'page' : undefined}
@@ -52,12 +59,13 @@ const links = [
         </div>
       </header>
     )}
-    <main id="main" class:list={{ wrap: !home, wide, hero: home }} tabindex="-1">
+    <main id="main" class:list={{ wrap: !home && !bleed, bleed, wide, hero: home }} tabindex="-1">
       {interactive && <noscript>{errors.javascriptRequired}</noscript>}
       <slot />
     </main>
     <footer id="foot" class:list={{ p: home }} data-in={home && 95.5} data-out={home && 101}>
       <div class="wrap">
+        {!home && <Brand href="/" />}
         <nav>
           {links.map(([url, label]) => (
             <a href={url}>{label}</a>

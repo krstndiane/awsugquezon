@@ -1,0 +1,10 @@
+---
+import { labels as l } from '@cloud-quezon/content';
+import { logo } from '../lib/logo';
+const { href } = Astro.props;
+---
+
+<a class="brand" href={href}>
+  <img src={logo.badge} alt="" width="48" height="48" />
+  <span>{l.siteName}</span>
+</a>

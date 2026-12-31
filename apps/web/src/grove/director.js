@@ -805,7 +805,7 @@ export async function start(words, onLost) {
     nav = $('#grove-nav'),
     meter = $('#climber'),
     alt = $('#alt'),
-    sheet = $('#team'),
+    sheet = $('#welcome'),
     veil = $('#veil'),
     pv = V();
   function project(p) {
@@ -850,12 +850,16 @@ export async function start(words, onLost) {
     const sh = $('#shade');
     sh.style.transform = `translate3d(${lerp(6, -14, lin(74, 87, u))}%,${Math.sin(t * 0.8) * 0.6}%,0) rotate(${lerp(-5, 6, lin(74, 87, u)) + Math.sin(t * 0.9) * 0.7}deg)`;
     sheet.style.opacity = 1 - ss(84.2, 85.8, u);
-    $$('#team li').forEach((li, i) => {
+    $$('#welcome li').forEach((li, i) => {
       const k = ss(74.4 + i * 0.5, 76.4 + i * 0.5, u);
       li.style.opacity = k;
       li.style.transform = `translate3d(${(1 - k) * (i % 2 ? 12 : -12)}vw,0,0)`;
       li.style.setProperty('--w', k);
     });
+    const pic = $('#welcome img'),
+      pk = ss(74, 77.5, u);
+    pic.style.opacity = pk;
+    pic.style.transform = `translate3d(0,${(1 - pk) * 18}vh,0) rotate(${(1 - pk) * -9 + Math.sin(t * 0.8) * 1.1}deg)`;
     nav.classList.toggle('ink', u > 74.2 && u < 86);
     document.body.classList.toggle('on-cream', (u > 74.2 && u < 86) || u > 95.6);
     const prog = u / 100;

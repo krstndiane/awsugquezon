@@ -1,10 +1,12 @@
 ---
 import Layout from '../components/Layout.astro';
+import Brand from '../components/Brand.astro';
 import Ninja from '../components/Ninja.astro';
 import { labels as l } from '@cloud-quezon/content';
 import { pages } from '@cloud-quezon/content/pages';
+import { logo } from '../lib/logo';
 import '../grove.css';
-const { home: p, about, event } = pages;
+const { home: p, event } = pages;
 const s = p.story;
 ---
 
@@ -71,16 +73,21 @@ const s = p.story;
 
       <div id="cream">
         <div id="shade" aria-hidden="true"></div>
-        <section id="team" data-stop="81" tabindex="-1">
-          <h2>{about.team.heading}</h2>
-          <ul>
-            {about.team.members.map((m) => (
-              <li>
-                <b>{m.name}</b>
-                <span>{m.role}</span>
-              </li>
-            ))}
-          </ul>
+        <section id="welcome" data-stop="81" tabindex="-1">
+          <img src={logo.picture} alt={p.pictureAlt} width="346" height="346" loading="lazy" />
+          <div>
+            <h2>{s.welcome.heading}</h2>
+            <ul>
+              {s.welcome.people.map((who) => (
+                <li>
+                  <b>{who}</b>
+                </li>
+              ))}
+            </ul>
+            <p>
+              {p.philippines.text} <a href={p.philippines.url}>{p.philippines.linkLabel}</a>
+            </p>
+          </div>
         </section>
       </div>
 
@@ -97,18 +104,13 @@ const s = p.story;
       </section>
 
       <div id="grove-nav">
-        <a class="brand" href="#hero">
-          {l.siteName}
-        </a>
+        <Brand href="#hero" />
         <nav aria-label={l.nav.menu}>
           <a href="#mission" data-a="18" data-b="56">
-            {l.nav.about}
+            {s.missionLabel}
           </a>
-          <a href="#kick" data-a="56" data-b="74">
+          <a href="#kick" data-a="56" data-b="72">
             {l.nav.events}
-          </a>
-          <a href="#team" data-a="74" data-b="88">
-            {s.team}
           </a>
           <a href="#grow" data-a="88" data-b="101">
             {l.nav.join}
