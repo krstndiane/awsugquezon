@@ -84,3 +84,9 @@ async function start() {
   } else render(confirm.ready, confirm.ready.button, () => void send());
 }
 void start();
+
+// A second email link can navigate this tab without replacing the document.
+// Start with fresh handlers and discard the previous ticket, including any open dialog.
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#token=')) location.reload();
+});

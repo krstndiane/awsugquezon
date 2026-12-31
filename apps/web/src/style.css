@@ -195,7 +195,7 @@ button:disabled {
   padding: 2rem 0;
 }
 .hero h1 {
-  font-size: clamp(2.45rem, 7.1vw, 5.55rem);
+  font-size: clamp(2.45rem, 6.4vw, 5rem);
   letter-spacing: -0.055em;
   line-height: 1.03;
   margin-bottom: 0.35em;
@@ -376,4 +376,30 @@ details {
   * {
     scroll-behavior: auto;
   }
+}
+@media (max-width: 31rem) {
+  footer nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .bar nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 46rem) and (max-height: 680px) {
+  .landing {
+    padding-block: 1rem;
+    gap: 1rem;
+  }
+  .scene {
+    width: 22svh;
+  }
+  .invitation {
+    margin-top: 1rem;
+    gap: 1rem;
+  }
+}
+details[open] {
+  padding-bottom: 1rem;
 }
