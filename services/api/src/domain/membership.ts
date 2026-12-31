@@ -1,0 +1,266 @@
+import { randomUUID } from 'node:crypto';
+import { privacyNoticeVersion } from '@cloud-quezon/content';
+import type { Seat, ValidJoinRequest } from '@cloud-quezon/contract';
+import { retryLostRaces } from '../data/conflicts.ts';
+import { emailKey, memberIndex, memberKey, registrationKey, tokenKey } from '../data/keys.ts';
+import {
+  getItem,
+  getMember,
+  getRegistration,
+  queryAll,
+  transact,
+  type Change,
+  type MemberItem,
+  type Store,
+} from '../data/store.ts';
+import { auditPut } from './audit.ts';
+import { eventDetails, kickoffEventId, takesRegistrations } from './events.ts';
+import { ApiFailure } from './failure.ts';
+import {
+  planRegistration,
+  planRelease,
+  requireEvent,
+  seatToken,
+  type SeatNotice,
+} from './seats.ts';
+import { pendingMs } from './time.ts';
+import { createToken, readToken } from './tokens.ts';
+
+export type JoinNotice =
+  | { template: 'confirmMembership'; member: MemberItem; token: string }
+  | { template: 'alreadyRegistered'; member: MemberItem };
+
+/**
+ * Saves a sign-up, or replaces an unconfirmed one. A confirmed member is not changed.
+ * Known and unknown emails take the same number of database calls, so timing does not tell them
+ * apart. That is why a new id is looked up, and why the confirmed case runs a transaction.
+ */
+export async function join(store: Store, request: ValidJoinRequest): Promise<JoinNotice> {
+  const lockKey = emailKey(request.email);
+  return retryLostRaces(async () => {
+    const lock = await getItem<{ memberId: string }>(store, lockKey);
+    const memberId = lock?.memberId ?? randomUUID();
+    const existing = await getMember(store, memberId);
+
+    if (existing?.status === 'CONFIRMED') {
+      await transact(store, [
+        {
+          ConditionCheck: {
+            TableName: store.table,
+            Key: memberKey(memberId),
+            ConditionExpression: 'attribute_exists(PK)',
+          },
+        },
+      ]);
+      return { template: 'alreadyRegistered', member: existing };
+    }
+
+    const now = store.now();
+    const time = now.toISOString();
+    const { token, hash, put } = createToken(
+      store,
+      { purpose: 'CONFIRM', memberId },
+      new Date(now.getTime() + pendingMs),
+    );
+    const member: MemberItem = {
+      memberId,
+      status: 'PENDING',
+      fullName: request.fullName,
+      email: request.email,
+      occupation: request.occupation,
+      organization: request.organization,
+      municipality: request.municipality,
+      awsExperience: request.awsExperience,
+      topicInterest: request.topicInterest || null,
+      isUnder18: request.isUnder18,
+      attendKickoff: request.attendKickoff,
+      emailUpdates: request.emailUpdates,
+      privacyNoticeVersion,
+      privacyConsentAt: time,
+      createdAt: time,
+      confirmedAt: null,
+      confirmTokenHash: hash,
+    };
+    const changes: Change[] = [
+      {
+        Put: {
+          TableName: store.table,
+          Item: { ...lockKey, memberId },
+          ...(lock
+            ? {
+                ConditionExpression: 'memberId = :memberId',
+                ExpressionAttributeValues: { ':memberId': memberId },
+              }
+            : { ConditionExpression: 'attribute_not_exists(PK)' }),
+        },
+      },
+      {
+        Put: {
+          TableName: store.table,
+          Item: { ...memberKey(memberId), ...memberIndex(member, 'PENDING'), ...member },
+          ...(existing ? unchanged(existing) : { ConditionExpression: 'attribute_not_exists(PK)' }),
+        },
+      },
+      put,
+    ];
+    if (existing) {
+      changes.push({
+        Delete: { TableName: store.table, Key: tokenKey(existing.confirmTokenHash) },
+      });
+    }
+    await transact(store, changes);
+    return { template: 'confirmMembership', member, token };
+  });
+}
+
+/** The member still has the status and the confirmation link that were read. */
+const unchanged = (member: MemberItem) => ({
+  ConditionExpression: '#status = :status AND confirmTokenHash = :confirmTokenHash',
+  ExpressionAttributeNames: { '#status': 'status' },
+  ExpressionAttributeValues: {
+    ':status': member.status,
+    ':confirmTokenHash': member.confirmTokenHash,
+  },
+});
+
+export interface Confirmation {
+  alreadyConfirmed: boolean;
+  seat: Seat | null;
+  notices: SeatNotice[];
+}
+
+/** Confirms the member and registers them for the kickoff in one transaction. */
+export async function confirm(store: Store, token: string): Promise<Confirmation> {
+  const { memberId, hash } = await readToken(store, token, 'CONFIRM');
+  return retryLostRaces(async () => {
+    const member = await getMember(store, memberId);
+    if (member?.confirmTokenHash !== hash) throw new ApiFailure('TOKEN_INVALID');
+    const event = member.attendKickoff ? await requireEvent(store, kickoffEventId) : null;
+
+    if (member.status === 'CONFIRMED') {
+      const registration = event && (await getRegistration(store, event.eventId, memberId));
+      return {
+        alreadyConfirmed: true,
+        seat: registration ? { event: eventDetails(event), status: registration.status } : null,
+        notices: [],
+      };
+    }
+
+    const now = store.now();
+    const confirmMember = (seatTokenHash?: string): Change => {
+      const { ConditionExpression, ExpressionAttributeNames, ExpressionAttributeValues } =
+        unchanged(member);
+      return {
+        Update: {
+          TableName: store.table,
+          Key: memberKey(memberId),
+          UpdateExpression: `SET #status = :confirmed, confirmedAt = :now, GSI1PK = :pk${
+            seatTokenHash ? ' ADD seatTokenHashes :seatTokenHash' : ''
+          }`,
+          ConditionExpression,
+          ExpressionAttributeNames,
+          ExpressionAttributeValues: {
+            ...ExpressionAttributeValues,
+            ':confirmed': 'CONFIRMED',
+            ':now': now.toISOString(),
+            ':pk': memberIndex(member, 'CONFIRMED').GSI1PK,
+            ...(seatTokenHash && { ':seatTokenHash': new Set([seatTokenHash]) }),
+          },
+        },
+      };
+    };
+
+    if (!event || !takesRegistrations(event, now)) {
+      await transact(store, [confirmMember()]);
+      return { alreadyConfirmed: false, seat: null, notices: [] };
+    }
+
+    const { status, changes } = planRegistration(store, event, memberId);
+    const link = seatToken(store, event, memberId);
+    await transact(store, [confirmMember(link.hash), ...changes, link.put]);
+    return {
+      alreadyConfirmed: false,
+      seat: { event: eventDetails(event), status },
+      notices: [
+        {
+          template: status === 'RESERVED' ? 'seatReserved' : 'waitingList',
+          member,
+          event,
+          token: link.token,
+        },
+      ],
+    };
+  });
+}
+
+/**
+ * Deletes the member, email lock, tokens and registration, and frees any seat. Repeating it changes
+ * nothing. Call `promoteWaiting` after it, also after a repeat.
+ */
+export async function deleteMember(store: Store, memberId: string, who: string): Promise<void> {
+  await retryLostRaces(async () => {
+    const member = await getMember(store, memberId);
+    if (!member) return;
+    const registration = await getRegistration(store, kickoffEventId, memberId);
+
+    const TableName = store.table;
+    const changes: Change[] = [
+      { Delete: { TableName, Key: memberKey(memberId), ...unchanged(member) } },
+      { Delete: { TableName, Key: emailKey(member.email) } },
+      ...[member.confirmTokenHash, ...(member.seatTokenHashes ?? [])].map((hash) => ({
+        Delete: { TableName, Key: tokenKey(hash) },
+      })),
+      { Put: auditPut(store, { who, action: 'DELETE_MEMBER', target: memberId }) },
+    ];
+    if (registration) {
+      if (registration.status !== 'CANCELLED') changes.push(planRelease(store, registration));
+      changes.push({
+        Delete: {
+          TableName,
+          Key: registrationKey(kickoffEventId, memberId),
+          ConditionExpression: '#status = :status',
+          ExpressionAttributeNames: { '#status': 'status' },
+          ExpressionAttributeValues: { ':status': registration.status },
+        },
+      });
+    }
+    await transact(store, changes);
+  });
+}
+
+/**
+ * Deletes sign-ups that were not confirmed within 7 days, with their email locks. The expired
+ * token holds no personal data and stays until DynamoDB removes it, so its link still says "expired".
+ */
+export async function deleteUnconfirmed(store: Store): Promise<number> {
+  const cutoff = new Date(store.now().getTime() - pendingMs).toISOString();
+  const expired = await queryAll<MemberItem>(store, {
+    IndexName: 'GSI1',
+    // "~" sorts after "#", so a sign-up made exactly 7 days ago is included.
+    KeyConditionExpression: 'GSI1PK = :pending AND GSI1SK < :cutoff',
+    ExpressionAttributeValues: { ':pending': 'MEMBER#PENDING', ':cutoff': `${cutoff}~` },
+  });
+  let deleted = 0;
+  for (const member of expired) {
+    const removed = await retryLostRaces(async () => {
+      // The index can be behind: the person may have confirmed or signed up again since.
+      const current = await getMember(store, member.memberId);
+      if (current?.status !== 'PENDING' || current.createdAt > cutoff) return false;
+      const TableName = store.table;
+      await transact(store, [
+        { Delete: { TableName, Key: memberKey(member.memberId), ...unchanged(current) } },
+        { Delete: { TableName, Key: emailKey(current.email) } },
+        {
+          Put: auditPut(store, {
+            who: 'system:cleanup',
+            action: 'DELETE_UNCONFIRMED_MEMBER',
+            target: member.memberId,
+          }),
+        },
+      ]);
+      return true;
+    });
+    if (removed) deleted += 1;
+  }
+  return deleted;
+}
