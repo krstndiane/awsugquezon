@@ -34,7 +34,7 @@ import {
   type ApiFunctionName,
 } from './api-functions.ts';
 import { createAlarms } from './alarms.ts';
-import { logRetentionDays, type Stage } from './config.ts';
+import { cleanupRuleDescription, logRetentionDays, type Stage } from './config.ts';
 import type { DataStack } from './data-stack.ts';
 import { viewerRequestCode, viewerResponseCode } from './edge-functions.ts';
 import type { EdgeStack } from './edge-stack.ts';
@@ -102,7 +102,7 @@ export class AppStack extends Stack {
     ) as Record<ApiFunctionName, lambda.Function>;
 
     new events.Rule(this, 'CleanupSchedule', {
-      description: `${stage.name}: cleanup of old sign-ups and unfinished tickets`,
+      description: cleanupRuleDescription(stage.name),
       schedule: events.Schedule.rate(Duration.minutes(cleanupIntervalMinutes)),
       targets: [new targets.LambdaFunction(functions.cleanup, { retryAttempts: 0 })],
     });

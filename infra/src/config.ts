@@ -10,6 +10,11 @@ export function stackIds(stage: StageName) {
   return { edge: `${prefix}-Edge`, data: `${prefix}-Data`, app: `${prefix}-App` };
 }
 
+/** AWS generates the names, so scripts find functions and the cleanup schedule by description. */
+export const functionDescription = (stage: StageName, name: string) => `${stage}: ${name}`;
+export const cleanupRuleDescription = (stage: StageName) =>
+  `${stage}: cleanup of old sign-ups and unfinished tickets`;
+
 /** Applies to application and API access logs. The final period is Dia's decision. */
 export const logRetentionDays = 30;
 

@@ -11,7 +11,7 @@ import {
 } from 'aws-cdk-lib';
 import type { Construct } from 'constructs';
 import type { RouteName } from '@cloud-quezon/contract';
-import { logRetentionDays, type Stage } from './config.ts';
+import { functionDescription, logRetentionDays, type Stage } from './config.ts';
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 const realHandlers = `${repositoryRoot}services/api/src/handlers`;
@@ -170,7 +170,7 @@ export function createApiFunction(
   }
 
   return new nodejs.NodejsFunction(scope, name, {
-    description: `${stage.name}: ${name}`,
+    description: functionDescription(stage.name, name),
     entry: `${handlers}/${name}.ts`,
     handler: 'handler',
     runtime: lambda.Runtime.NODEJS_26_X,
