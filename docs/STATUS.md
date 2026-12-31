@@ -7,10 +7,10 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T1 Workspace setup | Infrastructure | claude-opus-5-6 | `task_0feb5bdab874` | Merged; checks rerun by the lead from a clean clone |
 | T2 API contract | Backend | claude-opus-5-6 | `task_509c22bc7acf` | Merged and frozen; checks rerun by the lead on the merged code |
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
-| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Fixing review findings: 3 blocking, 7 major, 3 minor |
+| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | All 13 findings fixed (442cefe); second review running |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Merged; all review findings closed |
 | T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Paused: restore guide failed its third review; waiting for Dia. All other findings closed |
-| T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Started |
+| T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Written (6d99aef); lead is running it against the real API and site |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
 | T9 Launch runbook | Lead | claude-opus-5-6 | none | Waiting for T8 |
 
@@ -43,6 +43,13 @@ Reviews: gpt-6.3-astra reviews T4 and T6; claude-opus-5-6 reviews T5.
 - Workers may add dependencies to their own package.json, with the matching pnpm-lock.yaml change. The lead resolves lockfile conflicts by running `pnpm install`.
 - Municipality values are the snake_case keys in content/shared/form.json: 41 places plus `outside_quezon`.
 - Release 1 has no way for an existing member to request a kickoff seat, or a new one after cancelling. The copy tells them to email the group. Adding this would change the scope, so it is Dia's decision.
+
+## For the runbook (T9)
+
+- Check the Lambda concurrency limit of the new account and request an increase if needed. Each sign-up keeps a function busy for up to 1.7 seconds, so 20 sign-ups per second need about 40 at once.
+- `seed:event` needs `--yes`.
+- The person running `check:table` needs `Scan`. For `restore:member` they need read access to the copy, and read and write access to the live table, including `ConditionCheckItem`.
+- `check:table` may report free places with people waiting for up to 10 minutes after a failure or a higher limit. That is normal.
 
 ## Facts and approvals still needed from Dia
 
