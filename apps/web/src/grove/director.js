@@ -432,9 +432,9 @@ export async function start(words, onLost) {
     [44, 3, 23.5, 5, 2, 23, -20, 50, 0, 0],
     [48, 2, 29, -8, 0, 28, -120, 52, 0, 0],
     [52, 0, 50, -70, 0, 26, -240, 52, 0.1, 0],
-    [57, 0, 104, -190, 0, 0, -266, 50, 0.8, 0],
-    [60.5, 0, 121, -262, 0, 0, -266, 50, 1, 0],
-    [64.5, 0, 118, -263, 0, 0, -266, 50, 1, 0.0],
+    [57, 0, 104, -182, 0, 0, -256, 50, 0.8, 0],
+    [60.5, 0, 121, -245, 0, 0, -249, 50, 1, 0],
+    [64.5, 0, 118, -247, 0, 0, -250, 50, 1, 0.0],
     [70, 0, 66, -266, 0, 0, -268, 52, 1, 0.5],
     [74, 0, 34, -268, 0, 0, -270, 52, 1, 0.85],
     [79, 0, 30, -268, 0, 0, -270, 52, 1, 0.9],
@@ -470,7 +470,7 @@ export async function start(words, onLost) {
     cam.up.copy(up);
     cam.lookAt(tgt);
     const as = innerWidth / innerHeight,
-      wide = u > 54 && u < 66 ? 1.62 : 1.25;
+      wide = u > 54 && u < 66 ? 1.82 : 1.25;
     let f = k[6];
     if (as < wide)
       f =
@@ -857,6 +857,7 @@ export async function start(words, onLost) {
     $$('#grove-nav nav a').forEach((a) =>
       a.classList.toggle('on', u >= +a.dataset.a && u < +a.dataset.b),
     );
+    veil.classList.toggle('deep', u > 55.5 && u < 69);
     veil.style.opacity =
       u < 14
         ? 0.85
@@ -899,15 +900,21 @@ export async function start(words, onLost) {
     return m;
   });
   function extras(u, t) {
-    g.egrets.visible = u > 43 && u < 66;
+    g.egrets.visible = u > 43 && u < 67;
     if (g.egrets.visible) {
-      const k = lin(43, 66, u);
-      g.egrets.position.set(
-        lerp(-95, 95, k) + Math.sin(t * 0.15) * 8,
-        lerp(33, 62, ss(46, 58, u)),
-        lerp(-120, -262, ss(43, 57, u)),
-      );
-      g.egrets.rotation.set(0, lerp(1.9, 1.35, k), 0.06 * Math.sin(t * 0.3));
+      // First low over the grove beside the cloud, then below the lens across the field
+      const high = u > 56.5,
+        k = high ? lin(56.5, 67, u) : lin(43, 56.5, u);
+      if (high)
+        g.egrets.position.set(lerp(-125, 120, k), 62 + 3 * Math.sin(t * 0.4), lerp(-238, -262, k));
+      else
+        g.egrets.position.set(
+          lerp(-62, 46, k) + Math.sin(t * 0.2) * 3,
+          lerp(29, 58, k),
+          lerp(-62, -150, k),
+        );
+      g.egrets.rotation.set(0, high ? 1.65 : 1.95, 0.06 * Math.sin(t * 0.3));
+      g.egrets.scale.setScalar(high ? 1.5 : 1.15);
     }
     if (g.bangka.visible) {
       const night = 1 - ss(91, 95, u);

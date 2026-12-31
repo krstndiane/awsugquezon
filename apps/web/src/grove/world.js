@@ -409,7 +409,6 @@ export function buildWorld(scene, q) {
     for (let z = 80; z > -690; z -= 7.6) {
       const X = x + rnd(-2.8, 2.8),
         Z = z + rnd(-2.8, 2.8),
-        e = Math.hypot((X - FIELD.x) / 101, (Z - FIELD.z) / 39),
         sup =
           Math.pow(Math.abs((X - FIELD.x) / 101), 4) + Math.pow(Math.abs((Z - FIELD.z) / 37), 4);
       if (inHero(X, Z) || sup < 1 || (Z > 16 && Math.abs(X) < 4.5)) continue;
@@ -470,7 +469,7 @@ export function buildWorld(scene, q) {
         T.setColorAt(i, col);
         const M = O.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(bx, TH, bz));
         C.setMatrixAt(i, M);
-        K && K.setMatrixAt(i, M);
+        if (K) K.setMatrixAt(i, M);
         tint(col, x, z);
         C.setColorAt(i, col);
       });
@@ -721,7 +720,7 @@ export function buildWorld(scene, q) {
     ];
     group.mount = new THREE.Group();
     scene.add(group.mount);
-    layers.forEach(([z, H, w, c], li) => {
+    layers.forEach(([z, H, , c], li) => {
       const g = new THREE.PlaneGeometry(3000, 1, 260, 14),
         p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {

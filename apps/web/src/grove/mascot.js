@@ -80,7 +80,7 @@ export function huskTex() {
   return [a, b];
 }
 function faceTex(open) {
-  return canvas(1024, 768, (x, w, h) => {
+  return canvas(1024, 768, (x, w) => {
     x.lineCap = 'round';
     for (const s of [-1, 1]) {
       const cx = w / 2 + s * 232,
@@ -131,7 +131,6 @@ const leafBlade = (len, wid) => {
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) * 2,
       s = p.getY(i) + 0.5,
-      a = 1.35 - 1.7 * s,
       w = wid * Math.pow(Math.sin(Math.PI * Math.min(1, 0.16 + s * 0.84)), 0.8);
     let x = 0,
       y = 0;
@@ -372,7 +371,7 @@ export function buildMascot() {
     kn.position.y = -0.14;
     hp.add(kn);
     add(kn, new THREE.CapsuleGeometry(0.08, 0.05, 6, 18), cloth, 0, -0.04, 0);
-    const c = add(kn, new THREE.CylinderGeometry(0.07, 0.074, 0.07, 20), grey, 0, -0.13, 0);
+    add(kn, new THREE.CylinderGeometry(0.07, 0.074, 0.07, 20), grey, 0, -0.13, 0);
     const b = add(kn, new THREE.SphereGeometry(0.088, 20, 14), boot, 0, -0.2, 0.035);
     b.scale.set(0.95, 0.66, 1.35);
     const so = add(
@@ -458,7 +457,7 @@ export function buildMascot() {
         lR: [0.35 + 0.1 * sin(t * 11 + 2), 0.35, 0.9],
         head: [-0.35, 0, 0],
       }),
-    slash: (t) =>
+    slash: () =>
       mk({
         aL: [-1.9, -0.5, -0.1, 0],
         aR: [0.9, 1.0, 0, 0.2],
