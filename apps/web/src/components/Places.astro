@@ -1,0 +1,59 @@
+---
+import { labels } from '@cloud-quezon/content';
+---
+
+<p role="status" id="places">
+  {labels.event.placesLoading}
+</p>
+<script>
+  import { labels, fill } from '@cloud-quezon/content';
+  import { pages } from '@cloud-quezon/content/pages';
+  import type { ListEventsResponse } from '@cloud-quezon/contract';
+  import { el, request, message } from '../lib/api';
+  async function update() {
+    const status = el('places');
+    const registration = document.getElementById('register');
+    const choice = document.querySelector<HTMLInputElement>(
+      'input[name=attendKickoff][value=true]',
+    );
+    try {
+      const data = (await (await request('/api/events')).json()) as ListEventsResponse;
+      const event = data.events.find((e) => e.eventId === 'kickoff-2027');
+      if (!event || event.status === 'CLOSED') {
+        status.textContent = !event
+          ? registration
+            ? pages.event.states.notFound
+            : pages.events.empty
+          : labels.tba + ' (' + event.status + ')';
+        if (registration) registration.hidden = true;
+        if (!event && document.getElementById('listing')) el('listing').hidden = true;
+        if (choice) {
+          choice.disabled = true;
+          choice.checked = false;
+          document.querySelector<HTMLInputElement>(
+            'input[name=attendKickoff][value=false]',
+          )!.checked = true;
+        }
+        if (!event) return;
+      } else {
+        const n = event.placesLeft;
+        status.textContent =
+          n === 0
+            ? choice
+              ? pages.join.kickoffFull
+              : labels.event.full
+            : n === 1
+              ? labels.event.onePlaceLeft
+              : fill(labels.event.placesLeft, { placesLeft: n });
+        if (registration && !n) el('registerLink').textContent = pages.event.register.waitingButton;
+      }
+      if (!choice) {
+        el('time').textContent = event.startTime || labels.tba;
+        el('venue').textContent = event.venue || labels.tba;
+      }
+    } catch (error) {
+      status.textContent = message(error, labels.event.placesUnavailable);
+    }
+  }
+  void update();
+</script>

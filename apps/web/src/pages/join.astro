@@ -1,0 +1,119 @@
+---
+import Layout from '../components/Layout.astro';
+import Places from '../components/Places.astro';
+import { pages } from '@cloud-quezon/content/pages';
+import { form as f, type FieldName } from '@cloud-quezon/content';
+const p = pages.join;
+const fields = Object.keys(f.fields) as FieldName[];
+---
+
+<Layout meta={p.meta} interactive>
+  <div id="signup">
+    <h1>{p.heading}</h1>
+    <p class="intro">{p.intro}</p>
+    <p>{f.requiredHint}</p>
+    <form id="join" method="post" novalidate>
+      <label hidden>
+        {f.spamTrap.label}
+        <input tabindex="-1" autocomplete="off" name="website" />
+      </label>
+      {fields.map((name) => {
+        const field = f.fields[name];
+        const help = 'help' in field ? field.help : '';
+        const description = (help ? name + '-help ' : '') + name + '-error';
+        const check = name === 'privacyConsent' || name === 'emailUpdates';
+        const radio = name === 'attendKickoff' || name === 'isUnder18';
+        const required = name !== 'emailUpdates' && name !== 'topicInterest';
+        return (
+          <>
+            {name === 'attendKickoff' && (
+              <>
+                <h2>{p.kickoffHeading}</h2>
+                <Places />
+              </>
+            )}
+            {name === 'privacyConsent' && (
+              <>
+                <p>{p.privacySummary}</p>
+                <a href="/privacy" target="_blank" rel="noopener">
+                  {f.fields.privacyConsent.linkLabel}
+                </a>
+              </>
+            )}
+            <fieldset class="field">
+              {radio ? (
+                <legend>{field.label}</legend>
+              ) : (
+                !check && (
+                  <label for={name}>
+                    {field.label}
+                    {!required && ' (' + f.optional + ')'}
+                  </label>
+                )
+              )}
+              {help && <small id={name + '-help'}>{help}</small>}
+              {radio ? (
+                <div class="row">
+                  {[true, false].map((value) => (
+                    <label class="choice">
+                      <input
+                        type="radio"
+                        name={name}
+                        value={String(value)}
+                        required
+                        aria-describedby={description}
+                      />
+                      {value ? f.yes : f.no}
+                    </label>
+                  ))}
+                </div>
+              ) : check ? (
+                <label class="choice">
+                  <input
+                    type="checkbox"
+                    name={name}
+                    required={required}
+                    aria-describedby={description}
+                  />
+                  {field.label}
+                  {!required && ' (' + f.optional + ')'}
+                </label>
+              ) : 'options' in field ? (
+                <select name={name} id={name} required aria-describedby={description}>
+                  <option value="">{f.selectPlaceholder}</option>
+                  {Object.entries(field.options).map(([key, value]) => (
+                    <option value={key}>{value}</option>
+                  ))}
+                </select>
+              ) : name === 'topicInterest' ? (
+                <textarea name={name} id={name} aria-describedby={description} rows="3" />
+              ) : (
+                <input
+                  type={name === 'email' ? 'email' : 'text'}
+                  name={name}
+                  id={name}
+                  autocomplete={name === 'fullName' ? 'name' : name}
+                  required
+                  aria-describedby={description}
+                />
+              )}
+              <span class="error" id={name + '-error'}></span>
+            </fieldset>
+          </>
+        );
+      })}
+      <p role="alert" tabindex="-1" id="problem"></p>
+      <button type="submit" disabled id="submit">
+        {f.submit}
+      </button>
+    </form>
+  </div>
+  <section id="success" hidden>
+    <h1 class="success" tabindex="-1">
+      {p.success.heading}
+    </h1>
+    <p>{p.success.text}</p>
+    <p>{p.success.hint}</p>
+  </section>
+</Layout>
+<script src="../lib/join.ts"></script>

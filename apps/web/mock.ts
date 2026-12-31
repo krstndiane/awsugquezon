@@ -27,5 +27,5 @@ export function respond(req: IncomingMessage, res: ServerResponse, next: () => v
     if (reply.contentType) res.setHeader('Content-Type', reply.contentType);
     return res.end(typeof reply.body === 'string' ? reply.body : JSON.stringify(reply.body));
   }
-  next();
+  return next();
 }
