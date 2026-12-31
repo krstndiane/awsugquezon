@@ -7,7 +7,7 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T1 Workspace setup | Infrastructure | claude-opus-5-6 | `task_0feb5bdab874` | Merged; checks rerun by the lead from a clean clone |
 | T2 API contract | Backend | claude-opus-5-6 | `task_509c22bc7acf` | Merged and frozen; checks rerun by the lead on the merged code |
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
-| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | All 13 findings fixed (442cefe); second review running |
+| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Second review: 12 of 13 findings closed; fixing finding 1 and new findings 16 to 21 |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Merged; all review findings closed |
 | T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Paused: restore guide failed its third review; waiting for Dia. All other findings closed |
 | T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Written (6d99aef); lead is running it against the real API and site |
@@ -18,7 +18,7 @@ Reviews: gpt-6.3-astra reviews T4 and T6; claude-opus-5-6 reviews T5.
 
 ## Blockers
 
-- T6, restore guide (`infra/README.md` on `aws-infra` a41135e): changes needed after three reviews, so work on it stopped as the brief requires. Dia decides whether to allow a fourth attempt. T6 is not merged. T4 and T7 continue. Two problems are open:
+- T6, restore guide (`infra/README.md` on `aws-infra` a41135e): changes needed after three reviews, so work on it stopped as the brief requires. Dia decides whether to allow a fourth attempt. T6 is not merged. T4 and T7 continue. T4's `restore:member` waits for the same decision: its review found that restoring from an older copy can leave a member unconfirmed but holding a seat, or leave a seat link behind after a deletion. Two problems are open:
   - Blocking: during a practice run in preview, following the guide with `PRODUCTION_TABLE_NAME` set would stop preview but repair the live production table. Proposed fix: preview always uses its own table, and the maintenance script refuses a table that the stopped functions do not use.
   - Major: a second restore on the same day reuses the copy's name, so a failed restore can go unnoticed and the older copy be used. Proposed fix: a unique name for each attempt, and a check of the copy's source and restore time before it is used or deleted.
 
