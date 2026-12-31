@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node local/dev.ts",
     "seed:event": "node scripts/seed-event.ts",
+    "update:event": "node scripts/update-event.ts",
+    "check:table": "node scripts/check-table.ts",
     "typecheck": "tsc",
     "test": "vitest run"
   },

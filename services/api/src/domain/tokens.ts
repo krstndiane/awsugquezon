@@ -8,7 +8,9 @@ interface TokenItem {
   memberId: string;
   /** Seat tokens only. */
   eventId?: string;
-  /** Epoch seconds. Also the table's TTL attribute. */
+  /** The exact end, in epoch milliseconds. */
+  expiresAtMs: number;
+  /** The table's TTL attribute: epoch seconds, rounded up so an item outlives its token. */
   expiresAt: number;
 }
 
@@ -22,13 +24,18 @@ export interface NewToken {
 /** 256 random bits. Only the hash is stored. */
 export function createToken(
   store: Store,
-  details: Omit<TokenItem, 'expiresAt'>,
+  details: Omit<TokenItem, 'expiresAt' | 'expiresAtMs'>,
   expires: Date,
 ): NewToken {
   const token = randomBytes(32).toString('hex');
   const hash = sha256(token);
-  const item = { ...tokenKey(hash), ...details, expiresAt: Math.floor(expires.getTime() / 1000) };
-  return { token, hash, put: { Put: { TableName: store.table, Item: item } } };
+  const expiresAtMs = expires.getTime();
+  const item: TokenItem = { ...details, expiresAtMs, expiresAt: Math.ceil(expiresAtMs / 1000) };
+  return {
+    token,
+    hash,
+    put: { Put: { TableName: store.table, Item: { ...tokenKey(hash), ...item } } },
+  };
 }
 
 /** DynamoDB removes expired items late, so the expiry is checked here. */
@@ -36,6 +43,6 @@ export async function readToken(store: Store, token: string, purpose: TokenItem[
   const hash = sha256(token);
   const item = await getItem<TokenItem>(store, tokenKey(hash));
   if (item?.purpose !== purpose) throw new ApiFailure('TOKEN_INVALID');
-  if (store.now().getTime() >= item.expiresAt * 1000) throw new ApiFailure('TOKEN_EXPIRED');
+  if (store.now().getTime() >= item.expiresAtMs) throw new ApiFailure('TOKEN_EXPIRED');
   return { ...item, hash };
 }

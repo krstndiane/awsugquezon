@@ -10,8 +10,10 @@ import {
 } from '@cloud-quezon/contract';
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import type * as z from 'zod';
+import { isTemporary } from '../data/conflicts.ts';
+import { within, type Store, type Table } from '../data/store.ts';
 import { ApiFailure } from '../domain/failure.ts';
-import { errorName, logProblem } from '../log.ts';
+import { errorCode, logProblem } from '../log.ts';
 import { requireOrigin, requireRole, type Claims } from './access.ts';
 
 /** With a JWT authorizer, API Gateway adds the token's claims. Public routes have none. */
@@ -39,6 +41,8 @@ export type Endpoints<N extends RouteName> = {
     params: Parsed<K, 'params'>;
     query: Parsed<K, 'query'>;
     body: Parsed<K, 'body'>;
+    /** The table, with this request's deadline. */
+    store: Store;
     /** The organizer's user id. Empty on routes that need no sign-in. */
     userId: string;
   }) => Promise<Answer<K>>;
@@ -105,13 +109,13 @@ function toFailure(error: unknown, routeName: string): ApiFailure {
     if (error.code === 'SERVICE_UNAVAILABLE') logProblem(error.code, { route: routeName });
     return error;
   }
-  const name = errorName(error);
-  const code = /Throttling|ThroughputExceeded|RequestLimitExceeded|TimeoutError/.test(name)
-    ? 'SERVICE_UNAVAILABLE'
-    : 'INTERNAL_ERROR';
-  logProblem(code, { route: routeName, error: name });
+  const code = isTemporary(error) ? 'SERVICE_UNAVAILABLE' : 'INTERNAL_ERROR';
+  logProblem(code, { route: routeName, error: errorCode(error) });
   return new ApiFailure(code);
 }
+
+/** One limit for all changes and retries of a request. The other 9 of 29 seconds are for email. */
+const requestMs = 20_000;
 
 /**
  * Builds one Lambda function from contract routes. It checks the origin header, the role and the
@@ -119,10 +123,12 @@ function toFailure(error: unknown, routeName: string): ApiFailure {
  */
 export function httpFunction<N extends RouteName>(
   originSecret: string,
+  table: Table,
   endpoints: Endpoints<N>,
 ): HttpHandler {
   const names = Object.keys(endpoints) as N[];
   return async (event) => {
+    const store = within(table, requestMs);
     let routeName = 'none';
     try {
       requireOrigin(event.headers['x-origin-verify'], originSecret);
@@ -148,6 +154,7 @@ export function httpFunction<N extends RouteName>(
         query: validate(route.query, event.queryStringParameters ?? {}, route.access),
         body: route.body && validate(route.body, readJsonObject(event), route.access),
         userId,
+        store,
       } as Parameters<Endpoints<N>[N]>[0];
       const answer: unknown = await endpoints[name](input);
 

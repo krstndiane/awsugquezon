@@ -43,14 +43,14 @@ export function composeEmail(notice: Notice, settings: EmailSettings): EmailMess
     values['confirmUrl'] = buildTokenLink(siteOrigin, '/confirm', notice.token);
   }
   if ('event' in notice) {
-    const { event, token } = notice;
+    const { event } = notice;
     values['eventName'] = oneLine(event.title);
     values['eventDate'] = longDate.format(new Date(`${event.date}T00:00:00Z`));
     values['eventTime'] = event.startTime
       ? oneLine(clockTime.format(new Date(`${event.date}T${event.startTime}:00Z`)))
       : labels.tba;
     values['venue'] = event.venue ? oneLine(event.venue) : labels.tba;
-    if (token) values['seatUrl'] = buildTokenLink(siteOrigin, '/seat', token);
+    if ('token' in notice) values['seatUrl'] = buildTokenLink(siteOrigin, '/seat', notice.token);
   }
   const { subject, text } = emails[notice.template];
   return {

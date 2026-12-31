@@ -21,9 +21,12 @@ const placesLeft = async () =>
   (await api.call<ListEventsResponse>('GET', '/api/events')).body.events[0]?.placesLeft;
 
 test('30 simultaneous cancellations promote the 30 earliest waiting, each once', async () => {
-  await api.control('reset', { limit: 30 });
+  await api.reset({ limit: 30 });
   const seated = await Promise.all(
-    Array.from({ length: 30 }, (_, i) => api.addMember(`seated${i}`)),
+    (await api.joinMany(30, 'seated')).map(async (token, i) => {
+      expect((await api.confirm(token)).body.seat?.status).toBe('RESERVED');
+      return { seatToken: await api.token(`seated${i}@example.com`, 'seatReserved') };
+    }),
   );
   const waiting = [];
   for (let i = 0; i < 35; i++) waiting.push(await api.addMember(`waiting${i}`));
@@ -39,7 +42,7 @@ test('30 simultaneous cancellations promote the 30 earliest waiting, each once',
 }, 60_000);
 
 test('cancellations and confirmations at the same time never leave a free seat with people waiting', async () => {
-  await api.control('reset', { limit: 10 });
+  await api.reset({ limit: 10 });
   const seated = [];
   for (let i = 0; i < 10; i++) seated.push(await api.addMember(`seated${i}`));
   const tokens: string[] = [];
@@ -58,7 +61,7 @@ test('cancellations and confirmations at the same time never leave a free seat w
 });
 
 test('a cancellation promotes the earliest waiting person and emails both', async () => {
-  await api.control('reset', { limit: 1 });
+  await api.reset({ limit: 1 });
   const seated = await api.addMember('seated');
   const first = await api.addMember('first');
   const second = await api.addMember('second');
@@ -93,7 +96,7 @@ test('repeating a cancellation, also at the same time, frees one seat once', asy
 });
 
 test('leaving the waiting list changes no seat', async () => {
-  await api.control('reset', { limit: 1 });
+  await api.reset({ limit: 1 });
   await api.addMember('seated');
   const waiting = await api.addMember('waiting');
   await api.cancel(waiting.seatToken);
@@ -118,16 +121,16 @@ test('seat links expire at the end of the event day, Philippine time', async () 
 
 test('the limit is a setting on the event, also when it changes later', async () => {
   const setLimit = (limit: number) =>
-    api.store.db.send(
+    api.table.db.send(
       new UpdateCommand({
-        TableName: api.store.table,
+        TableName: api.table.table,
         Key: eventKey('kickoff-2027'),
         UpdateExpression: 'SET #limit = :limit',
         ExpressionAttributeNames: { '#limit': 'limit' },
         ExpressionAttributeValues: { ':limit': limit },
       }),
     );
-  await api.control('reset', { limit: 2 });
+  await api.reset({ limit: 2 });
   const one = await api.addMember('one');
   const two = await api.addMember('two');
   const three = await api.addMember('three');
@@ -154,13 +157,13 @@ test('the limit is a setting on the event, also when it changes later', async ()
 });
 
 test('an event with no places puts everyone on the waiting list', async () => {
-  await api.control('reset', { limit: 0 });
+  await api.reset({ limit: 0 });
   expect((await api.addMember('one')).status).toBe('WAITING');
   expect(await placesLeft()).toBe(0);
 });
 
 test('repeating a cancellation finishes a promotion that was interrupted', async () => {
-  await api.control('reset', { limit: 1 });
+  await api.reset({ limit: 1 });
   const seated = await api.addMember('seated');
   const waiting = await api.addMember('waiting');
   // The first half of a cancellation, as if the function had stopped before promoting anyone.

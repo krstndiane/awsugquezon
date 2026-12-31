@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { privacyNoticeVersion } from '@cloud-quezon/content';
 import type { Seat, ValidJoinRequest } from '@cloud-quezon/contract';
-import { retryLostRaces } from '../data/conflicts.ts';
+import { RetriesUsedUp, retryLostRaces } from '../data/conflicts.ts';
 import { emailKey, memberIndex, memberKey, registrationKey, tokenKey } from '../data/keys.ts';
 import {
   getItem,
@@ -30,31 +30,30 @@ export type JoinNotice =
   | { template: 'confirmMembership'; member: MemberItem; token: string }
   | { template: 'alreadyRegistered'; member: MemberItem };
 
-/**
- * Saves a sign-up, or replaces an unconfirmed one. A confirmed member is not changed.
- * Known and unknown emails take the same number of database calls, so timing does not tell them
- * apart. That is why a new id is looked up, and why the confirmed case runs a transaction.
- */
-export async function join(store: Store, request: ValidJoinRequest): Promise<JoinNotice> {
-  const lockKey = emailKey(request.email);
-  return retryLostRaces(async () => {
-    const lock = await getItem<{ memberId: string }>(store, lockKey);
-    const memberId = lock?.memberId ?? randomUUID();
-    const existing = await getMember(store, memberId);
+/** How long a sign-up may go on trying. The rest of its fixed answer time is for the email. */
+export const joinRetryMs = 800;
 
+/**
+ * Saves a sign-up, or replaces an unconfirmed one. A confirmed member is not changed. Null means
+ * another sign-up for the same email won, and its email is on the way.
+ */
+export async function join(store: Store, request: ValidJoinRequest): Promise<JoinNotice | null> {
+  const lockKey = emailKey(request.email);
+  const findExisting = async () => {
+    const lock = await getItem<{ memberId: string }>(store, lockKey);
+    return { lock, existing: lock && (await getMember(store, lock.memberId)) };
+  };
+  /** The confirmation link that worked when this request began, if any. */
+  let firstSeen: { hash: string | undefined } | undefined;
+
+  const save = async (): Promise<JoinNotice> => {
+    const { lock, existing } = await findExisting();
+    firstSeen ??= { hash: existing?.confirmTokenHash };
     if (existing?.status === 'CONFIRMED') {
-      await transact(store, [
-        {
-          ConditionCheck: {
-            TableName: store.table,
-            Key: memberKey(memberId),
-            ConditionExpression: 'attribute_exists(PK)',
-          },
-        },
-      ]);
       return { template: 'alreadyRegistered', member: existing };
     }
 
+    const memberId = lock?.memberId ?? randomUUID();
     const now = store.now();
     const time = now.toISOString();
     const { token, hash, put } = createToken(
@@ -97,7 +96,7 @@ export async function join(store: Store, request: ValidJoinRequest): Promise<Joi
       {
         Put: {
           TableName: store.table,
-          Item: { ...memberKey(memberId), ...memberIndex(member, 'PENDING'), ...member },
+          Item: { ...memberKey(memberId), ...memberIndex(member), ...member },
           ...(existing ? unchanged(existing) : { ConditionExpression: 'attribute_not_exists(PK)' }),
         },
       },
@@ -110,16 +109,33 @@ export async function join(store: Store, request: ValidJoinRequest): Promise<Joi
     }
     await transact(store, changes);
     return { template: 'confirmMembership', member, token };
-  });
+  };
+
+  try {
+    const until = performance.now() + joinRetryMs;
+    return await retryLostRaces(store, save, { until, longestPauseMs: 100 });
+  } catch (error) {
+    if (!(error instanceof RetriesUsedUp) || !error.lostRace) throw error;
+    const { existing } = await findExisting();
+    if (existing?.status !== 'PENDING' || existing.confirmTokenHash === firstSeen?.hash) {
+      throw error;
+    }
+    return null;
+  }
 }
 
-/** The member still has the status and the confirmation link that were read. */
+/** The member still has the status and every link that were read. */
 const unchanged = (member: MemberItem) => ({
-  ConditionExpression: '#status = :status AND confirmTokenHash = :confirmTokenHash',
+  ConditionExpression: `#status = :status AND confirmTokenHash = :confirmTokenHash AND ${
+    member.seatTokenHashes
+      ? 'seatTokenHashes = :seatTokenHashes'
+      : 'attribute_not_exists(seatTokenHashes)'
+  }`,
   ExpressionAttributeNames: { '#status': 'status' },
   ExpressionAttributeValues: {
     ':status': member.status,
     ':confirmTokenHash': member.confirmTokenHash,
+    ...(member.seatTokenHashes && { ':seatTokenHashes': member.seatTokenHashes }),
   },
 });
 
@@ -132,7 +148,7 @@ export interface Confirmation {
 /** Confirms the member and registers them for the kickoff in one transaction. */
 export async function confirm(store: Store, token: string): Promise<Confirmation> {
   const { memberId, hash } = await readToken(store, token, 'CONFIRM');
-  return retryLostRaces(async () => {
+  return retryLostRaces(store, async () => {
     const member = await getMember(store, memberId);
     if (member?.confirmTokenHash !== hash) throw new ApiFailure('TOKEN_INVALID');
     const event = member.attendKickoff ? await requireEvent(store, kickoffEventId) : null;
@@ -154,7 +170,7 @@ export async function confirm(store: Store, token: string): Promise<Confirmation
         Update: {
           TableName: store.table,
           Key: memberKey(memberId),
-          UpdateExpression: `SET #status = :confirmed, confirmedAt = :now, GSI1PK = :pk${
+          UpdateExpression: `SET #status = :confirmed, confirmedAt = :now${
             seatTokenHash ? ' ADD seatTokenHashes :seatTokenHash' : ''
           }`,
           ConditionExpression,
@@ -163,7 +179,6 @@ export async function confirm(store: Store, token: string): Promise<Confirmation
             ...ExpressionAttributeValues,
             ':confirmed': 'CONFIRMED',
             ':now': now.toISOString(),
-            ':pk': memberIndex(member, 'CONFIRMED').GSI1PK,
             ...(seatTokenHash && { ':seatTokenHash': new Set([seatTokenHash]) }),
           },
         },
@@ -175,7 +190,7 @@ export async function confirm(store: Store, token: string): Promise<Confirmation
       return { alreadyConfirmed: false, seat: null, notices: [] };
     }
 
-    const { status, changes } = planRegistration(store, event, memberId);
+    const { status, emailDue, changes } = planRegistration(store, event, memberId);
     const link = seatToken(store, event, memberId);
     await transact(store, [confirmMember(link.hash), ...changes, link.put]);
     return {
@@ -183,10 +198,11 @@ export async function confirm(store: Store, token: string): Promise<Confirmation
       seat: { event: eventDetails(event), status },
       notices: [
         {
-          template: status === 'RESERVED' ? 'seatReserved' : 'waitingList',
+          template: emailDue.template,
           member,
           event,
           token: link.token,
+          due: emailDue,
         },
       ],
     };
@@ -195,10 +211,10 @@ export async function confirm(store: Store, token: string): Promise<Confirmation
 
 /**
  * Deletes the member, email lock, tokens and registration, and frees any seat. Repeating it changes
- * nothing. Call `promoteWaiting` after it, also after a repeat.
+ * nothing. Call `promoteWaiting` after it.
  */
 export async function deleteMember(store: Store, memberId: string, who: string): Promise<void> {
-  await retryLostRaces(async () => {
+  await retryLostRaces(store, async () => {
     const member = await getMember(store, memberId);
     if (!member) return;
     const registration = await getRegistration(store, kickoffEventId, memberId);
@@ -237,12 +253,18 @@ export async function deleteUnconfirmed(store: Store): Promise<number> {
   const expired = await queryAll<MemberItem>(store, {
     IndexName: 'GSI1',
     // "~" sorts after "#", so a sign-up made exactly 7 days ago is included.
-    KeyConditionExpression: 'GSI1PK = :pending AND GSI1SK < :cutoff',
-    ExpressionAttributeValues: { ':pending': 'MEMBER#PENDING', ':cutoff': `${cutoff}~` },
+    KeyConditionExpression: 'GSI1PK = :members AND GSI1SK < :cutoff',
+    FilterExpression: '#status = :pending',
+    ExpressionAttributeNames: { '#status': 'status' },
+    ExpressionAttributeValues: {
+      ':members': 'MEMBERS',
+      ':cutoff': `${cutoff}~`,
+      ':pending': 'PENDING',
+    },
   });
   let deleted = 0;
   for (const member of expired) {
-    const removed = await retryLostRaces(async () => {
+    const removed = await retryLostRaces(store, async () => {
       // The index can be behind: the person may have confirmed or signed up again since.
       const current = await getMember(store, member.memberId);
       if (current?.status !== 'PENDING' || current.createdAt > cutoff) return false;

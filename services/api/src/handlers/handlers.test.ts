@@ -15,7 +15,7 @@ const settings: Record<string, SettingName[]> = {
   'admin-read': http,
   'admin-export': http,
   'admin-delete': [...http, ...mail],
-  cleanup: ['TABLE_NAME'],
+  cleanup: ['TABLE_NAME', ...mail],
 };
 
 const load = (name: string) =>

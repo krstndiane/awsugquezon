@@ -21,15 +21,16 @@ const event: EventItem = {
   placesTaken: 1,
 };
 const token = 'ab'.repeat(32);
+const due = { template: 'seatReserved' as const, since: '', attempts: 1 };
 
 test.each(Object.keys(emails) as EmailName[])('%s has every value filled in', (template) => {
-  const { subject, text } = composeEmail({ template, member, event, token }, settings);
+  const { subject, text } = composeEmail({ template, member, event, token, due }, settings);
   expect(subject + text).not.toMatch(/\{\{|undefined|null/);
   expect(text).toContain('Hello Isko Kathang-Isip,');
 });
 
 test('shows the date, the time and TBA for what is not decided', () => {
-  const { text } = composeEmail({ template: 'seatReserved', member, event, token }, settings);
+  const { text } = composeEmail({ template: 'seatReserved', member, event, token, due }, settings);
   expect(text).toContain('Date: Friday, January 22, 2027\nTime: 1:30 PM\nVenue: TBA\n');
   expect(text).toContain(`https://example.org/seat#token=${token}\n`);
 });

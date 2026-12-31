@@ -18,6 +18,9 @@ const { server } = await createLocalApi({
   table: process.env['TABLE_NAME'] || 'cloud-quezon-local',
   mailDir,
   siteOrigin: process.env['SITE_ORIGIN'] || 'http://127.0.0.1:4399',
+  joinMinimumMs: process.env['JOIN_MINIMUM_MS']
+    ? Number(process.env['JOIN_MINIMUM_MS'])
+    : undefined,
   contactEmail: process.env['CONTACT_EMAIL'] || 'TBA',
 });
 

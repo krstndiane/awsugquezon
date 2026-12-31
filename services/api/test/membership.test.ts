@@ -2,7 +2,7 @@ import { privacyNoticeVersion } from '@cloud-quezon/content';
 import type { ListMembersResponse } from '@cloud-quezon/contract';
 import { mockJoinRequest } from '@cloud-quezon/contract/mocks';
 import { describe, expect, test } from 'vitest';
-import { days, useApi } from './api.ts';
+import { days, testStart, useApi } from './api.ts';
 
 const api = useApi();
 const email = mockJoinRequest.email;
@@ -71,7 +71,7 @@ describe('sign-up', () => {
 
   test('the spam trap gets the usual answer, and nothing is saved or sent', async () => {
     const normal = await api.join({ email: 'other@example.com' });
-    await api.control('reset');
+    await api.reset();
     const trapped = await api.join({ website: 'https://spam.example' });
     expect([trapped.status, trapped.text]).toEqual([202, normal.text]);
     expect(await api.items('MEMBER#')).toHaveLength(0);
@@ -124,9 +124,9 @@ describe('confirmation', () => {
   });
 
   test('gives no seat when the event is closed or over', async () => {
-    await api.control('reset', { status: 'CLOSED' });
+    await api.reset({ status: 'CLOSED' });
     expect((await api.addMember('closed')).status).toBeUndefined();
-    await api.control('reset');
+    await api.reset();
     await api.control('clock', { now: '2027-01-22T15:59:00.000Z' });
     expect((await api.addMember('last-minute')).status).toBe('RESERVED');
     await api.control('clock', { now: '2027-01-22T16:00:00.000Z' });
@@ -134,7 +134,7 @@ describe('confirmation', () => {
   });
 
   test('the link works just before 7 days and not after, although the item still exists', async () => {
-    const start = Date.now();
+    const start = testStart;
     await api.join();
     const token = await api.token(email, 'confirmMembership');
     await api.control('clock', { now: days(7, start + 60_000) });
@@ -186,7 +186,7 @@ describe('confirmation', () => {
 
 describe('cleanup', () => {
   test('deletes unconfirmed members and email locks after 7 days, and nobody else', async () => {
-    const start = Date.now();
+    const start = testStart;
     await api.join({ email: 'old@example.com' });
     const oldToken = await api.token('old@example.com', 'confirmMembership');
     await api.addMember('confirmed');

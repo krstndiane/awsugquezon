@@ -167,7 +167,7 @@ test('the export is safe for spreadsheets and is recorded without personal data'
 
 describe('deletion', () => {
   test('removes the member, lock, tokens and registration, and promotes the next person', async () => {
-    await api.control('reset', { limit: 1 });
+    await api.reset({ limit: 1 });
     const seated = await api.addMember('seated');
     const waiting = await api.addMember('waiting');
     const url = `${list}/${await memberId(seated.email)}`;
@@ -197,7 +197,7 @@ describe('deletion', () => {
   });
 
   test('works for pending, waiting, cancelled and seatless members', async () => {
-    await api.control('reset', { limit: 1 });
+    await api.reset({ limit: 1 });
     await api.join({ email: 'pending@example.com' });
     await api.addMember('no-seat', { attendKickoff: false });
     const cancelled = await api.addMember('cancelled');
@@ -216,7 +216,7 @@ describe('deletion', () => {
   });
 
   test('after the event, nobody is promoted', async () => {
-    await api.control('reset', { limit: 1 });
+    await api.reset({ limit: 1 });
     const seated = await api.addMember('seated');
     await api.addMember('waiting');
     await api.control('clock', { now: '2027-01-23T00:00:00.000Z' });

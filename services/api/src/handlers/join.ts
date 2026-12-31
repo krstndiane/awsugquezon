@@ -1,4 +1,4 @@
 import { joinFunction } from '../functions/join.ts';
-import { lambdaMail, lambdaStore, originSecret } from '../lambda.ts';
+import { lambdaMail, lambdaTable, originSecret } from '../lambda.ts';
 
-export const handler = joinFunction(originSecret(), lambdaStore(), lambdaMail());
+export const handler = joinFunction(originSecret(), lambdaTable(), lambdaMail());

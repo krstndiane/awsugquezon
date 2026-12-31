@@ -1,7 +1,7 @@
 import { PutCommand } from '@aws-sdk/lib-dynamodb';
 import type { Event, Seat } from '@cloud-quezon/contract';
 import { eventIndex, eventKey } from '../data/keys.ts';
-import { queryAll, type EventItem, type Store } from '../data/store.ts';
+import { limits, queryAll, type EventItem, type Store } from '../data/store.ts';
 import { endOfDay } from './time.ts';
 
 /** The event that `attendKickoff` on the membership form asks for. Its record must have this id. */
@@ -32,19 +32,22 @@ export const publicEvent = (event: EventItem, now: Date): Event => ({
   placesLeft: hasFreePlace(event) ? event.limit - event.placesTaken : 0,
 });
 
-export async function listEvents(store: Store): Promise<Event[]> {
-  const events = await queryAll<EventItem>(store, {
+export const allEvents = (store: Store) =>
+  queryAll<EventItem>(store, {
     IndexName: 'GSI1',
     KeyConditionExpression: 'GSI1PK = :events',
     ExpressionAttributeValues: { ':events': 'EVENTS' },
   });
+
+export async function listEvents(store: Store): Promise<Event[]> {
+  const events = await allEvents(store);
   return events.map((event) => publicEvent(event, store.now()));
 }
 
 /** Creates the record once. Throws ConditionalCheckFailedException if the event exists. */
 export async function createEvent(
   store: Store,
-  event: Omit<EventItem, 'placesTaken' | 'waitingCount'>,
+  event: Omit<EventItem, 'placesTaken' | 'waitingCount' | 'promotingUntil'>,
 ) {
   await store.db.send(
     new PutCommand({
@@ -58,5 +61,6 @@ export async function createEvent(
       },
       ConditionExpression: 'attribute_not_exists(PK)',
     }),
+    limits(store),
   );
 }

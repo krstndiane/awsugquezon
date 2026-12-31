@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { BatchWriteCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { routes, type Route, type RouteName } from '@cloud-quezon/contract';
-import type { Store } from '../src/data/store.ts';
+import { within, type Table } from '../src/data/store.ts';
 import { createEvent, kickoffEventId } from '../src/domain/events.ts';
 import type { Mailer } from '../src/email/mailer.ts';
 import { adminDeleteFunction } from '../src/functions/admin-delete.ts';
@@ -14,6 +14,7 @@ import { eventsFunction } from '../src/functions/events.ts';
 import { joinFunction } from '../src/functions/join.ts';
 import { seatFunction } from '../src/functions/seat.ts';
 import type { HttpEvent, HttpHandler } from '../src/http/http-function.ts';
+import { errorCode, logProblem } from '../src/log.ts';
 import { createFileMailer } from './file-mailer.ts';
 import { createAccessToken, readAccessToken } from './sign-in.ts';
 import { createLocalTable, localClient } from './table.ts';
@@ -24,6 +25,8 @@ export interface LocalOptions {
   mailDir: string;
   siteOrigin: string;
   contactEmail: string;
+  /** The shortest time a sign-up takes. Left out, it is the same as in production. */
+  joinMinimumMs?: number;
   /** Tests replace this to make sending fail. */
   wrapMailer?: (mailer: Mailer) => Mailer;
 }
@@ -35,7 +38,7 @@ export async function createLocalApi(options: LocalOptions) {
 
   let clockOffset = 0;
   const now = () => new Date(Date.now() + clockOffset);
-  const store: Store = { db, table: options.table, now };
+  const table: Table = { db, table: options.table, now };
   const files = createFileMailer(options.mailDir, now);
   const mail = {
     mailer: options.wrapMailer?.(files) ?? files,
@@ -44,19 +47,19 @@ export async function createLocalApi(options: LocalOptions) {
   };
 
   const secret = randomBytes(16).toString('hex');
-  const seat = seatFunction(secret, store, mail);
-  const adminRead = adminReadFunction(secret, store);
-  const cleanup = cleanupFunction(store);
+  const seat = seatFunction(secret, table, mail);
+  const adminRead = adminReadFunction(secret, table);
+  const cleanup = cleanupFunction(table, mail);
   const handlers: Record<RouteName, HttpHandler> = {
-    joinMember: joinFunction(secret, store, mail),
-    confirmMember: confirmFunction(secret, store, mail),
-    listEvents: eventsFunction(secret, store),
+    joinMember: joinFunction(secret, table, mail, options.joinMinimumMs),
+    confirmMember: confirmFunction(secret, table, mail),
+    listEvents: eventsFunction(secret, table),
     viewSeat: seat,
     cancelSeat: seat,
     listMembers: adminRead,
     listEventRegistrations: adminRead,
-    exportMembers: adminExportFunction(secret, store),
-    deleteMember: adminDeleteFunction(secret, store, mail),
+    exportMembers: adminExportFunction(secret, table),
+    deleteMember: adminDeleteFunction(secret, table, mail),
   };
   const gateway = Object.entries(routes).map(([name, route]: [string, Route]) => ({
     handler: handlers[name as RouteName],
@@ -74,7 +77,7 @@ export async function createLocalApi(options: LocalOptions) {
     do {
       const page = await db.send(
         new ScanCommand({
-          TableName: store.table,
+          TableName: table.table,
           ProjectionExpression: 'PK, SK',
           ConsistentRead: true,
           ExclusiveStartKey: start,
@@ -83,12 +86,12 @@ export async function createLocalApi(options: LocalOptions) {
       const keys = page.Items ?? [];
       for (let i = 0; i < keys.length; i += 25) {
         const requests = keys.slice(i, i + 25).map((Key) => ({ DeleteRequest: { Key } }));
-        await db.send(new BatchWriteCommand({ RequestItems: { [store.table]: requests } }));
+        await db.send(new BatchWriteCommand({ RequestItems: { [table.table]: requests } }));
       }
       start = page.LastEvaluatedKey;
     } while (start);
     await files.clear();
-    await createEvent(store, {
+    await createEvent(within(table, 10_000), {
       eventId: kickoffEventId,
       slug: kickoffEventId,
       title: 'AWS User Group Quezon Kickoff',
@@ -208,7 +211,7 @@ export async function createLocalApi(options: LocalOptions) {
     try {
       result = await answer(request);
     } catch (error) {
-      console.error('The local server failed:', error);
+      logProblem('LOCAL_SERVER_FAILED', { error: errorCode(error) });
       result = json(500, { message: 'Internal Server Error' });
     }
     response.writeHead(result.status, result.headers).end(result.body);
@@ -216,7 +219,7 @@ export async function createLocalApi(options: LocalOptions) {
   const server = createServer((request, response) => void respond(request, response));
 
   await reset();
-  return { server, store, handlers, secret };
+  return { server, table, handlers, cleanup, secret };
 }
 
 interface Answer {

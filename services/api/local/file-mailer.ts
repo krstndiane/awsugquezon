@@ -9,8 +9,9 @@ export function createFileMailer(directory: string, now: () => Date) {
   let count = 0;
   const mailer: Mailer = {
     async send({ to, subject, text, template }) {
-      count += 1;
-      const file = path.join(directory, `${String(count).padStart(6, '0')}-${template}.json`);
+      // Taken before anything is awaited, so two emails never share a number.
+      const number = ++count;
+      const file = path.join(directory, `${String(number).padStart(6, '0')}-${template}.json`);
       const message = { to, subject, text, template, sentAt: now().toISOString() };
       await mkdir(directory, { recursive: true });
       // Written under another name first, so nobody reads half a file.

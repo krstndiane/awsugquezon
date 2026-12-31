@@ -1,4 +1,4 @@
 import { seatFunction } from '../functions/seat.ts';
-import { lambdaMail, lambdaStore, originSecret } from '../lambda.ts';
+import { lambdaMail, lambdaTable, originSecret } from '../lambda.ts';
 
-export const handler = seatFunction(originSecret(), lambdaStore(), lambdaMail());
+export const handler = seatFunction(originSecret(), lambdaTable(), lambdaMail());

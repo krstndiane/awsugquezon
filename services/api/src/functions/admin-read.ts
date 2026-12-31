@@ -1,9 +1,9 @@
-import type { Store } from '../data/store.ts';
+import type { Table } from '../data/store.ts';
 import { listEventRegistrations, listMembers } from '../domain/directory.ts';
 import { httpFunction } from '../http/http-function.ts';
 
-export const adminReadFunction = (originSecret: string, store: Store) =>
-  httpFunction(originSecret, {
-    listMembers: ({ query }) => listMembers(store, query),
-    listEventRegistrations: ({ params }) => listEventRegistrations(store, params.id),
+export const adminReadFunction = (originSecret: string, table: Table) =>
+  httpFunction(originSecret, table, {
+    listMembers: ({ query, store }) => listMembers(store, query),
+    listEventRegistrations: ({ params, store }) => listEventRegistrations(store, params.id),
   });

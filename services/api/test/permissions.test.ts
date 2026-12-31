@@ -1,20 +1,20 @@
 import { expect, test } from 'vitest';
 import type { HttpHandler } from '../src/http/http-function.ts';
-import { deleteUnconfirmed } from '../src/domain/membership.ts';
+import { cancelSeat } from '../src/domain/seats.ts';
 import { days, useApi } from './api.ts';
 
 const api = useApi();
 
 /** Keep in step with the table in README.md, which the infrastructure agent grants. */
 const allowed = {
-  join: ['ConditionCheckItem', 'DeleteItem', 'GetItem', 'PutItem'],
+  join: ['DeleteItem', 'GetItem', 'PutItem'],
   confirm: ['GetItem', 'PutItem', 'UpdateItem'],
   events: ['Query GSI1'],
   seat: ['GetItem', 'PutItem', 'Query', 'UpdateItem'],
   adminRead: ['BatchGetItem', 'GetItem', 'Query GSI1'],
   adminExport: ['PutItem', 'Query GSI1'],
   adminDelete: ['DeleteItem', 'GetItem', 'PutItem', 'Query', 'UpdateItem'],
-  cleanup: ['DeleteItem', 'GetItem', 'PutItem', 'Query GSI1'],
+  cleanup: ['DeleteItem', 'GetItem', 'PutItem', 'Query', 'Query GSI1', 'UpdateItem'],
 };
 
 interface Input {
@@ -25,7 +25,7 @@ interface Input {
 test('each function uses exactly the documented DynamoDB actions', async () => {
   const used = new Map<string, Set<string>>();
   let current = 'none';
-  api.store.db.middlewareStack.add(
+  api.table.db.middlewareStack.add(
     (next, context) => (args) => {
       const actions = used.get(current) ?? new Set<string>();
       used.set(current, actions);
@@ -55,7 +55,7 @@ test('each function uses exactly the documented DynamoDB actions', async () => {
     }
   };
   const lead = await api.signIn('lead');
-  await api.control('reset', { limit: 1 });
+  await api.reset({ limit: 1 });
   const add = async (name: string) => {
     const email = `${name}@example.com`;
     await run('join', () => api.join({ email }));
@@ -74,14 +74,23 @@ test('each function uses exactly the documented DynamoDB actions', async () => {
     await run('adminRead', () => api.call('GET', `/api/admin/${url}`, undefined, lead));
   }
   await run('adminExport', () => api.call('GET', '/api/admin/members/export', undefined, lead));
-  for (const { memberId } of await api.items('MEMBER#')) {
+  // The person with the seat first, so that someone else is promoted.
+  const [reserved] = await api.registrations('RESERVED');
+  const ids = (await api.items('MEMBER#')).map(({ memberId }) => memberId);
+  for (const memberId of new Set([reserved?.['memberId'], ...ids])) {
     await run('adminDelete', () =>
       api.call('DELETE', `/api/admin/members/${String(memberId)}`, undefined, lead),
     );
   }
+  // Work for every part of cleanup: an old sign-up and a promotion that was interrupted.
   await api.join({ email: 'late@example.com' });
+  const { seatToken } = await api.addMember('five');
+  await api.addMember('six');
+  await cancelSeat(api.store, seatToken);
   await api.control('clock', { now: days(8) });
-  expect(await run('cleanup', () => deleteUnconfirmed(api.store))).toBe(1);
+  await run('cleanup', () => api.control('cleanup'));
+  expect(await api.items('MEMBER#')).toHaveLength(2);
+  expect(await api.registrations('RESERVED')).toHaveLength(1);
 
   used.delete('none');
   expect(

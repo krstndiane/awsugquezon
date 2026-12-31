@@ -1,4 +1,4 @@
 import { cleanupFunction } from '../functions/cleanup.ts';
-import { lambdaStore } from '../lambda.ts';
+import { lambdaMail, lambdaTable } from '../lambda.ts';
 
-export const handler = cleanupFunction(lambdaStore());
+export const handler = cleanupFunction(lambdaTable(), lambdaMail());

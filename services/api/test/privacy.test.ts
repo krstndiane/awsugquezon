@@ -39,7 +39,7 @@ test('unexpected errors answer 500 and log no names, emails, tokens or form cont
   await api.join();
   const token = await api.token(mockJoinRequest.email, 'confirmMembership');
   const send = vi
-    .spyOn(api.store.db, 'send')
+    .spyOn(api.table.db, 'send')
     .mockRejectedValue(new Error(`Bad item ${mockJoinRequest.email} ${token}`));
   for (const response of [await api.join(), await api.confirm<unknown>(token)]) {
     expect(response.status).toBe(500);

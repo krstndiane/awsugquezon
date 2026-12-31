@@ -15,19 +15,20 @@ export const registrationKey = (eventId: string, memberId: string) => ({
 });
 export const tokenKey = (tokenHash: string) => ({ PK: `TOKEN#${tokenHash}`, SK: 'META' });
 
-/** Members by status, in sign-up order. */
-export const memberIndex = (
-  member: Pick<Member, 'memberId' | 'createdAt'>,
-  status: Member['status'],
-) => ({ GSI1PK: `MEMBER#${status}`, GSI1SK: `${member.createdAt}#${member.memberId}` });
+/**
+ * All members in sign-up order. The status is a plain attribute and not part of the key, so a
+ * member who confirms while the list is being read is not shown twice or missed.
+ */
+export const memberIndex = ({ memberId, createdAt }: Pick<Member, 'memberId' | 'createdAt'>) => ({
+  GSI1PK: 'MEMBERS',
+  GSI1SK: `${createdAt}#${memberId}`,
+});
 
-/** Registrations of an event by status, in registration order. Cancelled ones are not indexed. */
-export const registrationIndex = (
-  eventId: string,
-  memberId: string,
-  status: 'RESERVED' | 'WAITING',
-  registeredAt: string,
-) => ({ GSI1PK: `EVENT#${eventId}#${status}`, GSI1SK: `${registeredAt}#${memberId}` });
+/** An event's reserved and waiting registrations in registration order. Cancelled ones leave it. */
+export const registrationIndex = (eventId: string, memberId: string, registeredAt: string) => ({
+  GSI1PK: `EVENT#${eventId}#REGISTRATIONS`,
+  GSI1SK: `${registeredAt}#${memberId}`,
+});
 
 /** All events by date. */
 export const eventIndex = (eventId: string, date: string) => ({
