@@ -84,24 +84,13 @@ Every script first prints the table and the region or endpoint it uses. Read the
 
 ### Create the event: `seed:event`
 
-Create it once per environment. An existing event is never changed. If the table has registrations for the id but no event record, the script refuses, because new counters would start at zero and give the same seats away again.
+Create it once per environment. An existing event is never changed. If the table has registrations for the id but no event record, the script refuses, because new counters would start at zero and give the same seats away again. Then follow "If data is lost" below.
 
 ```bash
 pnpm --filter @cloud-quezon/api run seed:event --table NAME --title "AWS User Group Quezon Kickoff" --date 2027-01-22 --limit 120 --region ap-southeast-1 --yes
 ```
 
 Optional: `--start-time 13:00`, `--venue TEXT`, `--status CLOSED`. Keep the default id `kickoff-2027`, because the kickoff option on the form registers people for that id.
-
-#### If the event record is lost
-
-Never create it again with `seed:event`, and do not delete registrations to make that possible.
-
-1. Stop the API and the cleanup schedule.
-2. Restore a copy of the table from a time when the record still existed (point-in-time recovery makes a new table).
-3. Copy only the item with `PK` `EVENT#<id>` and `SK` `META` from the copy to the live table, on the condition that it does not exist there. No script does this step yet.
-4. Run `check:table --fix-counters`, read the corrected counters, and run it again with `--yes`. The counters in the copy are older than the registrations.
-5. Run `check:table`. Compare the limit, date, time, venue and status with what they should be, because later changes are missing from the copy.
-6. Start the API and the schedule again when no unexplained problem is left.
 
 ### Change the event: `update:event`
 
@@ -121,19 +110,16 @@ It only reads, and lists records that do not fit together: wrong counters, more 
 
 With `--fix-counters` it also shows `placesTaken` and `waitingCount` as they are and as the registrations say, and corrects them with `--yes`. Stop the API first.
 
-### Restore one member: `restore:member`
+### If data is lost
 
-```bash
-pnpm --filter @cloud-quezon/api run restore:member --from COPY_TABLE --table LIVE_TABLE --member ID --region ap-southeast-1
-```
+This also applies when `seed:event` refuses because the event record is missing, or when `check:table` reports missing or damaged records.
 
-Stop the API and the cleanup schedule first. The script copies what is missing of the profile, the email lock and the kickoff registration, in one transaction with the counters, and records it in the audit log. It never overwrites a record, and running it again changes nothing.
+1. Stop the stage and leave it stopped.
+2. Delete nothing.
+3. Deploy nothing.
+4. Get technical help.
 
-- A former seat is reserved again if a place is free and nobody is waiting. Otherwise the person joins the waiting list with the original time, which usually makes them the first in line.
-- The counters are set to match the registrations, so a lost registration that was still counted is not counted twice.
-- Tokens are not restored. `cleanup` sends a ticket email with a new link once it runs again. An unconfirmed person can sign up again for a new link.
-- It refuses if the email belongs to another member now, if the person did not confirm within 7 days, or if the audit log cannot be read completely or lacks entries that the copy has.
-- It refuses a member whose deletion is in the audit log. Only if that deletion was a mistake, add `--deletion-was-a-mistake`. This is recorded too.
+Do not create the event again or repair records by hand. Wrong counters alone are not lost data: `check:table --fix-counters` corrects them.
 
 ## Choices worth knowing
 

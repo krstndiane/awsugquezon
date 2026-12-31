@@ -45,7 +45,7 @@ const { eventId } = parsed.data;
 // Without an event record nobody can register, so nothing can change after this check.
 if (!(await getEvent(store, eventId)) && (await hasRegistrations(table, eventId))) {
   fail(
-    `Refused. The table has registrations for ${eventId}, but no event record. Follow "If the event record is lost" in services/api/README.md.`,
+    `Refused. The table has registrations for ${eventId}, but no event record. Stop the stage and leave it stopped. Delete nothing, deploy nothing, and get technical help. See "If data is lost" in services/api/README.md.`,
   );
 }
 

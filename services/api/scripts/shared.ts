@@ -26,13 +26,6 @@ const parseProblems: Record<string, string> = {
   ERR_PARSE_ARGS_INVALID_OPTION_VALUE: 'An option has no value, or has one it does not take.',
 };
 
-const isTableName = (text: string) => /^[A-Za-z0-9_.-]{3,255}$/.test(text);
-
-/** Checks the name of a second table, such as a restored copy. */
-export function requireTableName(option: string, name: string) {
-  if (!isTableName(name)) fail(`--${option} is not a table name.`);
-}
-
 /** Only the scheme, host and port, or null if there is anything else in it. */
 function readEndpoint(text: string): string | null {
   const url = URL.canParse(text) ? new URL(text) : null;
@@ -73,7 +66,7 @@ export async function start<const T extends Options>(usage: string, options: T) 
   const { table, region, endpoint } = values as { [K in keyof typeof connection]?: string };
   if (!table) return fail(`--table is required.\n\n${usage}`);
   if (!region === !endpoint) return fail(`Give either --region or --endpoint.\n\n${usage}`);
-  requireTableName('table', table);
+  if (!/^[A-Za-z0-9_.-]{3,255}$/.test(table)) return fail('--table is not a table name.');
   if (region && !/^[a-z]{2,4}(-[a-z]+)+-\d{1,2}$/.test(region)) {
     return fail('--region is not an AWS region.');
   }

@@ -5,7 +5,6 @@ import path from 'node:path';
 import { DeleteCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { expect, inject, test } from 'vitest';
 import { emailKey, eventKey, memberKey, tokenKey } from '../src/data/keys.ts';
-import { createLocalTable, localClient } from '../local/table.ts';
 import { findProblems } from '../scripts/table-check.ts';
 import { useApi } from './api.ts';
 
@@ -175,34 +174,6 @@ test('seed:event saves only with --yes and never changes an existing event', asy
   expect(await api.items('EVENT#kickoff-2027')).toEqual(before);
 });
 
-test('restore:member shows the plan, saves it with --yes and explains a refusal', async () => {
-  await api.addMember('tala');
-  const id = String((await api.items('MEMBER#'))[0]?.['memberId']);
-  const { client } = localClient(inject('dynamoDbPort'));
-  const copy = `${api.table.table}-copy`;
-  await createLocalTable(client, copy);
-  for (const Item of await api.items()) {
-    await api.table.db.send(new PutCommand({ TableName: copy, Item }));
-  }
-  await api.table.db.send(
-    new DeleteCommand({ TableName: api.table.table, Key: emailKey('tala@example.com') }),
-  );
-  const args = ['--from', copy, '--member', id];
-  expect(await run('restore-member', ...args)).toEqual({
-    code: 0,
-    output: `${place()}Copy: ${copy}\nEmail lock of ${id}: restore\nNothing was changed. Add --yes to restore this.\n`,
-  });
-  expect(await api.items('EMAIL#')).toHaveLength(0);
-  expect((await run('restore-member', ...args, '--yes')).output).toContain('Restored.');
-  expect(await api.items('EMAIL#')).toHaveLength(1);
-  expect((await run('restore-member', ...args, '--yes')).output).toContain('Nothing is missing');
-  const refused = await run('restore-member', '--from', copy, '--member', 'x', '--yes');
-  expect(refused).toEqual({
-    code: 1,
-    output: `${place()}Copy: ${copy}\nRefused. --member is not a member id.\n`,
-  });
-});
-
 test('finding 16: seed:event refuses an event id that already has registrations', async () => {
   await api.reset({ limit: 1 });
   const { seatToken } = await api.addMember('tala');
@@ -213,7 +184,10 @@ test('finding 16: seed:event refuses an event id that already has registrations'
     const before = await api.items();
     const refused = await run('seed-event', ...args);
     expect(refused.code).toBe(1);
-    expect(refused.output).toContain('If the event record is lost');
+    expect(refused.output).toContain(
+      'Stop the stage and leave it stopped. Delete nothing, deploy nothing, and get technical help.',
+    );
+    expect(refused.output).toContain('"If data is lost" in services/api/README.md');
     expect(await api.items()).toEqual(before);
   };
   const [event] = await api.items('EVENT#kickoff-2027');
@@ -247,7 +221,6 @@ const scripts: [string, ...string[]][] = [
   ['seed-event', '--title', 'X', '--date', '2027-02-01', '--limit', '5', '--id', 'second'],
   ['update-event', '--limit', '5'],
   ['check-table', '--fix-counters'],
-  ['restore-member', '--from', 'some-copy', '--member', '3f0c8a52-6b1e-4d7a-9c35-1a2b3c4d5e01'],
 ];
 
 test.each(scripts)(
@@ -278,12 +251,10 @@ test.each(scripts)('finding 18: %s shows the table and where it is', async (...s
   const { output } = await run(name, ...args);
   expect(output).toContain(`Table: ${api.table.table}\n`);
   expect(output).toContain(`Endpoint: http://127.0.0.1:${inject('dynamoDbPort')}`);
-  if (name === 'restore-member') expect(output).toContain('Copy: some-copy\n');
 });
 
 test('finding 20: no script prints a malformed value or a raw error', async () => {
   const secret = 'madeup@example.org';
-  const id = '3f0c8a52-6b1e-4d7a-9c35-1a2b3c4d5e01';
   const seed = ['--title', 'X', '--date', '2027-02-01', '--limit', '5'];
   for (const [name, ...args] of [
     ['update-event', '--id', secret, '--limit', '5'],
@@ -293,9 +264,6 @@ test('finding 20: no script prints a malformed value or a raw error', async () =
     ['update-event', '--status', secret],
     ['seed-event', ...seed, '--id', secret],
     ['seed-event', '--title', 'X', '--date', secret, '--limit', '5'],
-    ['restore-member', '--from', secret, '--member', id],
-    ['restore-member', '--from', 'some-copy', '--member', secret],
-    ['restore-member', '--from', 'some-copy', '--member', id],
     ['check-table', secret],
   ] as const) {
     const { code, output } = await run(name, ...args);

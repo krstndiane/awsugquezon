@@ -1,7 +1,8 @@
 import { DeleteCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { expect, test } from 'vitest';
+import { fixCounters } from '../scripts/counters.ts';
 import { findProblems } from '../scripts/table-check.ts';
-import { memberKey, registrationKey } from '../src/data/keys.ts';
+import { eventKey, memberKey, registrationKey } from '../src/data/keys.ts';
 import { days, useApi } from './api.ts';
 
 const api = useApi();
@@ -143,4 +144,30 @@ test('finding 20: damaged records are reported without their contents', async ()
   expect(problems.length).toBeGreaterThan(5);
   expect(problems.join('\n')).not.toMatch(/@|madeup|undefined|NaN/);
   expect(problems.join('\n')).toContain('malformed');
+});
+
+const setPlacesTaken = (value: number) =>
+  api.table.db.send(
+    new UpdateCommand({
+      TableName: api.table.table,
+      Key: eventKey('kickoff-2027'),
+      UpdateExpression: 'SET placesTaken = :value',
+      ExpressionAttributeValues: { ':value': value },
+    }),
+  );
+
+test('fixing counters does not overwrite a change made at the same moment', async () => {
+  await api.addMember('tala');
+  await setPlacesTaken(9);
+  let changed = false;
+  const undo = api.intercept(async ({ input }, run) => {
+    if (!changed && 'KeyConditionExpression' in input) {
+      changed = true;
+      await setPlacesTaken(10);
+    }
+    return run();
+  });
+  expect(await fixCounters(api.store, 'kickoff-2027', true)).toBe(false);
+  undo();
+  expect((await api.event()).placesTaken).toBe(10);
 });

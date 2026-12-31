@@ -72,7 +72,7 @@ export const countersUnchanged = (event: EventItem) => ({
 });
 
 /** Sets both counters, if they are still the ones that were read. */
-export const counterUpdate = (store: Store, event: EventItem, counters: Counters) => {
+const counterUpdate = (store: Store, event: EventItem, counters: Counters) => {
   const { condition, names, values } = countersUnchanged(event);
   return {
     TableName: store.table,
