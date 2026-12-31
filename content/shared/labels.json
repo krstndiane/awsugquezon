@@ -38,6 +38,7 @@
     "onePlaceLeft": "1 place left",
     "full": "All seats are taken. New requests go to the waiting list.",
     "placesLoading": "Checking places left…",
-    "placesUnavailable": "We can't show places left right now."
+    "placesUnavailable": "We can't show places left right now.",
+    "closed": "Registration is closed."
   }
 }
