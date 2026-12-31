@@ -2,7 +2,7 @@
 
 Written by the lead on 2026-12-31 so T4, T5, T6 and T7 can run in parallel. `docs/BUILD_BRIEF.md` wins if they differ. Ask the lead before departing from anything here.
 
-`packages/contract` is frozen at commit 759948d. The 25 interpretations in its README are accepted.
+`packages/contract` is frozen at commit 0cc6bd0. The 25 interpretations in its README are accepted.
 
 ## Behavior the brief leaves open
 
@@ -59,7 +59,6 @@ Operator scripts, run by a person with their own AWS sign-in and never by a Lamb
 | --- | --- | --- |
 | `pnpm --filter @cloud-quezon/api run seed:event`, `update:event` | T4 | Create or change the event |
 | `pnpm --filter @cloud-quezon/api run check:table` | T4 | Read-only check; `--fix-counters` corrects `placesTaken` and `waitingCount` from the registrations |
-| `pnpm --filter @cloud-quezon/api run restore:member` | T4 | Copy one member from a restored table, with the email lock and event registration |
 | `pnpm --filter @cloud-quezon/infra run maintenance <stage> <stop, status or reopen>` | T6 | Stop or reopen the API and the cleanup schedule |
 
 Bounces and complaints: use the SES account suppression list, SES event metrics and alarms. No extra function.
