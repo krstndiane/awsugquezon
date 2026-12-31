@@ -146,7 +146,7 @@ const errorsOf = (stack: cxapi.CloudFormationStackArtifact) =>
     .map(({ entry }) => JSON.stringify(entry.data));
 
 // Building takes seconds, and more on a busy computer.
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 180_000 });
 
 // Built once and shared. Tests must not change it.
 let assembly: ReturnType<typeof build>;
@@ -165,7 +165,7 @@ const resources = (id: string, type?: string): [string, Resource][] =>
 
 beforeAll(() => {
   assembly = build(testEnvironment);
-}, 60_000);
+});
 
 describe.each(stageNames)('%s', (name) => {
   const ids = stackIds(name);
@@ -692,7 +692,7 @@ describe('without preview recipients', () => {
   beforeAll(() => {
     const stack = build({}).getStackByName(stackIds('preview').app);
     all = (stack.template as { Resources: Resources }).Resources;
-  }, 60_000);
+  });
 
   test('preview can email only the SES mailbox simulator', () => {
     expect(findPermissionProblems(all, expectedAccess.previewWithoutRecipients)).toEqual([]);

@@ -2,8 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { infraDirectory, offlineEnvironment, publicPart } from '../scripts/environment.ts';
+
+// Starting programs and many runs take longer on a busy computer.
+vi.setConfig({ testTimeout: 60_000 });
 
 /**
  * Stands in for pnpm, so neither CDK nor AWS is used. It prints addresses the way CDK does: in

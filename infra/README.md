@@ -224,8 +224,16 @@ COPY=$LIVE-copy-20270115              # today's date
 
    List the affected members: those the check names, and those known to be missing. Problems in the copy need care too, because a restore can contain [part of a transaction](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html).
 
-4. **Restore the affected members, one at a time**, with `pnpm --filter @cloud-quezon/api run restore:member`. Run it without options to see which ones it needs. It writes only with `--yes`, so look at what it shows first.
-   - It refuses a member that the audit log shows as deleted, unless you confirm that the deletion was a mistake. Confirm only if you know that. Otherwise the person asked to be removed.
+4. **Restore the affected members, one at a time.** The first command shows what would be restored, the second does it.
+
+   ```bash
+   MEMBER=...                          # the member's ID
+   pnpm --filter @cloud-quezon/api run restore:member --region ap-southeast-1 --from "$COPY" --table "$LIVE" --member "$MEMBER"
+   pnpm --filter @cloud-quezon/api run restore:member --region ap-southeast-1 --from "$COPY" --table "$LIVE" --member "$MEMBER" --yes
+   ```
+
+   - It adds what is missing and never overwrites a record. If a record exists but its contents are wrong, ask the technical organizer and an agent before reopening.
+   - It refuses a member that the audit log shows as deleted, unless you confirm with `--deletion-was-a-mistake`. Do that only if you know it was one. Otherwise the person asked to be removed.
    - If there is no free seat, it puts the person on the waiting list. It never takes a seat from someone else.
 
 5. **Correct the counters.** The first command shows the correction, the second makes it.

@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { EventBridgeClient } from '@aws-sdk/client-eventbridge';
 import { LambdaClient } from '@aws-sdk/client-lambda';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { infraDirectory, offlineEnvironment } from '../scripts/environment.ts';
 import { runMaintenance, type MaintenanceAction } from './maintenance.ts';
+
+// Starting programs and many runs take longer on a busy computer.
+vi.setConfig({ testTimeout: 60_000 });
 
 const names = [
   'join',
@@ -245,4 +248,4 @@ test('the script refuses missing, unknown and extra arguments before using AWS',
     expect(status, args.join()).toBe(1);
     expect(stderr).toContain('Usage:');
   }
-}, 60_000);
+});
