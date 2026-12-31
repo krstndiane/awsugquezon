@@ -9,7 +9,7 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
 | T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Fixing review findings: 3 blocking, 7 major, 3 minor |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Merged; all review findings closed |
-| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Second fix round: restore steps, tests and log privacy; 8 of 10 findings closed |
+| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Paused: restore guide failed its third review; waiting for Dia. All other findings closed |
 | T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Started |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
 | T9 Launch runbook | Lead | claude-opus-5-6 | none | Waiting for T8 |
@@ -18,7 +18,9 @@ Reviews: gpt-6.3-astra reviews T4 and T6; claude-opus-5-6 reviews T5.
 
 ## Blockers
 
-None.
+- T6, restore guide (`infra/README.md` on `aws-infra` a41135e): changes needed after three reviews, so work on it stopped as the brief requires. Dia decides whether to allow a fourth attempt. T6 is not merged. T4 and T7 continue. Two problems are open:
+  - Blocking: during a practice run in preview, following the guide with `PRODUCTION_TABLE_NAME` set would stop preview but repair the live production table. Proposed fix: preview always uses its own table, and the maintenance script refuses a table that the stopped functions do not use.
+  - Major: a second restore on the same day reuses the copy's name, so a failed restore can go unnoticed and the older copy be used. Proposed fix: a unique name for each attempt, and a check of the copy's source and restore time before it is used or deleted.
 
 ## Decisions
 
