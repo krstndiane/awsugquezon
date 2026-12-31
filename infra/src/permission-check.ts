@@ -1,7 +1,22 @@
-import { apiFunctions, type ApiFunctionName } from './api-functions.ts';
-import { region, type Stage } from './config.ts';
+/**
+ * Test support: finds differences between a template and the permissions a test expects. It must not
+ * import the implementation, or a mistake there would change the expectation too.
+ */
 
-/** Test support: finds differences between a template and the permissions this project intends. */
+export interface ExpectedAccess {
+  stage: 'preview' | 'production';
+  tableName: string;
+  domain: string;
+  mailFrom: string;
+  /** Recipient patterns in the email permission, or undefined for anyone. */
+  recipients: string[] | undefined;
+  /** Recipients whose own SES identity may be used. */
+  recipientIdentities: string[];
+  functions: Record<
+    string,
+    { table: 'read' | 'readAndWrite' | 'readAndAudit'; email: boolean; originSecret: boolean }
+  >;
+}
 
 export interface Resource {
   Type: string;
@@ -73,9 +88,13 @@ function roleStatements(resources: Resources, roleId: string): Statement[] {
     .flatMap(([, { Properties }]) => statementsIn(Properties.PolicyDocument));
 }
 
-function expectedStatements(name: ApiFunctionName, stage: Stage, logGroup: string): Statement[] {
-  const { table, sendsEmail } = apiFunctions[name];
-  const tableArn = `arn:aws:dynamodb:${region}:ACCOUNT:table/${stage.tableName}`;
+function expectedStatements(
+  { table, email }: ExpectedAccess['functions'][string],
+  expected: ExpectedAccess,
+  logGroup: string,
+): Statement[] {
+  const region = 'ap-southeast-1';
+  const tableArn = `arn:aws:dynamodb:${region}:ACCOUNT:table/${expected.tableName}`;
   const ses = `arn:aws:ses:${region}:ACCOUNT:`;
   const allow = (Action: string[], Resource: string[], Condition?: unknown): Statement => ({
     Effect: 'Allow',
@@ -83,7 +102,7 @@ function expectedStatements(name: ApiFunctionName, stage: Stage, logGroup: strin
     Resource,
     ...(Condition ? { Condition } : {}),
   });
-  const recipients = stage.allowedRecipients;
+  const { recipients } = expected;
   return [
     allow(['logs:CreateLogStream', 'logs:PutLogEvents'], [logGroup]),
     allow(
@@ -111,21 +130,20 @@ function expectedStatements(name: ApiFunctionName, stage: Stage, logGroup: strin
           }),
         ]
       : []),
-    ...(sendsEmail
+    ...(email
       ? [
           allow(
             ['ses:SendEmail'],
             [
-              `${ses}identity/${stage.domain}`,
+              `${ses}identity/${expected.domain}`,
               `${ses}configuration-set/<EmailF8518450>`,
-              ...(recipients ?? []).map((address) => `${ses}identity/${address}`),
+              ...expected.recipientIdentities.map((address) => `${ses}identity/${address}`),
             ],
             {
-              StringEquals: { 'ses:FromAddress': stage.mailFrom },
+              StringEquals: { 'ses:FromAddress': expected.mailFrom },
               ...(recipients && {
                 'ForAllValues:StringLike': {
-                  'ses:Recipients':
-                    recipients.length > 0 ? recipients : ['*@simulator.amazonses.com'],
+                  'ses:Recipients': recipients,
                 },
                 Null: { 'ses:Recipients': 'false' },
               }),
@@ -140,11 +158,11 @@ function expectedStatements(name: ApiFunctionName, stage: Stage, logGroup: strin
 export const isCdkHelper = (id: string) => id.startsWith('Custom');
 
 /** Returns one message per problem in an App stack's template. Empty means as intended. */
-export function findPermissionProblems(resources: Resources, stage: Stage): string[] {
+export function findPermissionProblems(resources: Resources, expected: ExpectedAccess): string[] {
   const problems: string[] = [];
-  const compare = (subject: string, actual: Statement[], expected: Statement[]) => {
+  const compare = (subject: string, actual: Statement[], intended: Statement[]) => {
     const found = actual.map(describeStatement);
-    const wanted = expected.map(describeStatement);
+    const wanted = intended.map(describeStatement);
     for (const text of found) if (!wanted.includes(text)) problems.push(`${subject} has ${text}`);
     for (const text of wanted) if (!found.includes(text)) problems.push(`${subject} lacks ${text}`);
   };
@@ -155,9 +173,9 @@ export function findPermissionProblems(resources: Resources, stage: Stage): stri
 
   const functions = ofType(resources, 'AWS::Lambda::Function');
   const checkedRoles: string[] = [];
-  for (const name of Object.keys(apiFunctions) as ApiFunctionName[]) {
+  for (const [name, access] of Object.entries(expected.functions)) {
     const properties = functions.find(
-      ([, { Properties }]) => Properties.Description === `${stage.name}: ${name}`,
+      ([, { Properties }]) => Properties.Description === `${expected.stage}: ${name}`,
     )?.[1].Properties;
     if (!properties) {
       problems.push(`${name} is missing`);
@@ -171,10 +189,14 @@ export function findPermissionProblems(resources: Resources, stage: Stage): stri
     }
     const { LogGroup } = resolve(properties.LoggingConfig) as { LogGroup: string };
     const logGroup = LogGroup.replace('>', '.Arn>');
-    compare(name, roleStatements(resources, roleId), expectedStatements(name, stage, logGroup));
+    compare(
+      name,
+      roleStatements(resources, roleId),
+      expectedStatements(access, expected, logGroup),
+    );
 
     const { Variables } = resolve(properties.Environment) as { Variables: Record<string, string> };
-    const wantedSecret = apiFunctions[name].routes.length > 0 ? secret : undefined;
+    const wantedSecret = access.originSecret ? secret : undefined;
     if (Variables.ORIGIN_VERIFY_SECRET !== wantedSecret) {
       problems.push(`${name} has the wrong origin secret`);
     }
@@ -234,7 +256,7 @@ export function findPermissionProblems(resources: Resources, stage: Stage): stri
   const bucketArns = [`<${bucketId}.Arn>`, `<${bucketId}.Arn>/*`];
   // Preview only: CDK's helper that empties the bucket before the stack is deleted.
   const isEmptyingHelper = (statement: Statement) =>
-    !stage.isProduction &&
+    expected.stage === 'preview' &&
     JSON.stringify(statement.Principal).includes('CustomS3AutoDeleteObjects') &&
     JSON.stringify(list(resolve(statement.Resource)).sort()) === JSON.stringify(bucketArns);
   compare(

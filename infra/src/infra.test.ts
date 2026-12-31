@@ -3,7 +3,6 @@ import { App, type cx_api as cxapi } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { routes } from '@cloud-quezon/contract';
-import { apiFunctions } from './api-functions.ts';
 import { joinThrottle, routeThrottle } from './app-stack.ts';
 import { buildApp } from './build-app.ts';
 import { createStage, readSettings, stackIds, stageNames } from './config.ts';
@@ -12,6 +11,7 @@ import {
   findPermissionProblems,
   isCdkHelper,
   resolve,
+  type ExpectedAccess,
   type Resource,
   type Resources,
 } from './permission-check.ts';
@@ -20,6 +20,115 @@ type Json = Record<string, unknown>;
 
 const testEnvironment = { PREVIEW_RECIPIENTS: 'tester@example.org, second+tag@example.org' };
 const settings = readSettings(testEnvironment);
+
+// Written by hand from the design, not taken from the implementation, so that a mistake there shows.
+const expectedFunctions: ExpectedAccess['functions'] = {
+  join: { table: 'readAndWrite', email: true, originSecret: true },
+  confirm: { table: 'readAndWrite', email: true, originSecret: true },
+  events: { table: 'read', email: false, originSecret: true },
+  seat: { table: 'readAndWrite', email: true, originSecret: true },
+  'admin-read': { table: 'read', email: false, originSecret: true },
+  'admin-export': { table: 'readAndAudit', email: false, originSecret: true },
+  'admin-delete': { table: 'readAndWrite', email: true, originSecret: true },
+  cleanup: { table: 'readAndWrite', email: true, originSecret: false },
+};
+const expectedAccess: Record<
+  'preview' | 'previewWithoutRecipients' | 'production',
+  ExpectedAccess
+> = {
+  preview: {
+    stage: 'preview',
+    tableName: 'cloud-quezon-preview',
+    domain: 'preview.example.org',
+    mailFrom: 'hello@preview.example.org',
+    recipients: ['tester@example.org', 'second+tag@example.org'],
+    recipientIdentities: ['tester@example.org', 'second+tag@example.org'],
+    functions: expectedFunctions,
+  },
+  previewWithoutRecipients: {
+    stage: 'preview',
+    tableName: 'cloud-quezon-preview',
+    domain: 'preview.example.org',
+    mailFrom: 'hello@preview.example.org',
+    recipients: ['*@simulator.amazonses.com'],
+    recipientIdentities: [],
+    functions: expectedFunctions,
+  },
+  production: {
+    stage: 'production',
+    tableName: 'cloud-quezon-production',
+    domain: 'example.org',
+    mailFrom: 'hello@example.org',
+    recipients: undefined,
+    recipientIdentities: [],
+    functions: expectedFunctions,
+  },
+};
+const functionsWithFailureFilter = ['admin-delete', 'cleanup', 'confirm', 'join', 'seat'];
+
+const entriesOf = (all: Resources, type: string) =>
+  Object.entries(all).filter(([, { Type }]) => Type === type);
+function functionIn(all: Resources, stage: string, name: string): [string, Resource] {
+  const found = entriesOf(all, 'AWS::Lambda::Function').filter(
+    ([, { Properties }]) => Properties.Description === `${stage}: ${name}`,
+  );
+  if (!found[0] || found.length !== 1) throw new Error(`${found.length} functions ${name}`);
+  return found[0];
+}
+
+function expectSchedule(all: Resources, stage: string): void {
+  const [cleanupId] = functionIn(all, stage, 'cleanup');
+  const rules = entriesOf(all, 'AWS::Events::Rule');
+  const found = rules.map(([, { Properties }]) => {
+    const { Tags, ...rest } = resolve(Properties) as Json;
+    expect(Tags).toBeDefined();
+    return rest;
+  });
+  expect(found).toEqual([
+    {
+      Description: `${stage}: cleanup of old sign-ups and unfinished tickets`,
+      ScheduleExpression: 'rate(10 minutes)',
+      State: 'ENABLED',
+      Targets: [
+        { Arn: `<${cleanupId}.Arn>`, Id: 'Target0', RetryPolicy: { MaximumRetryAttempts: 0 } },
+      ],
+    },
+  ]);
+  const permissions = entriesOf(all, 'AWS::Lambda::Permission')
+    .map(([, { Properties }]) => resolve(Properties) as Json)
+    .filter(({ Principal }) => Principal === 'events.amazonaws.com');
+  expect(permissions).toEqual([
+    {
+      Action: 'lambda:InvokeFunction',
+      FunctionName: `<${cleanupId}.Arn>`,
+      Principal: 'events.amazonaws.com',
+      SourceArn: `<${rules[0]?.[0]}.Arn>`,
+    },
+  ]);
+}
+
+function expectFailureFilters(all: Resources, stage: string): void {
+  const byLogGroup = (a: Json, b: Json) =>
+    String(a.LogGroupName).localeCompare(String(b.LogGroupName));
+  const wanted = functionsWithFailureFilter.map((name) => ({
+    LogGroupName: (
+      resolve(functionIn(all, stage, name)[1].Properties.LoggingConfig) as { LogGroup: string }
+    ).LogGroup,
+    FilterPattern: '"EMAIL_SEND_FAILED"',
+    MetricTransformations: [
+      {
+        MetricNamespace: 'CloudQuezon',
+        MetricName: `${stage}-EmailSendFailed`,
+        MetricValue: '1',
+      },
+    ],
+  }));
+  expect(new Set(wanted.map(({ LogGroupName }) => LogGroupName)).size).toBe(5);
+  const found = entriesOf(all, 'AWS::Logs::MetricFilter').map(
+    ([, { Properties }]) => resolve(Properties) as Json,
+  );
+  expect(found.sort(byLogGroup)).toEqual(wanted.sort(byLogGroup));
+}
 
 /** Builds all stacks. `synth` covers bundling, so skipping it and stack traces saves time. */
 const build = (env: Record<string, string>) =>
@@ -183,7 +292,7 @@ describe.each(stageNames)('%s', (name) => {
   test('functions have the agreed runtime, settings and timeout', () => {
     const functions = resources(ids.app, 'AWS::Lambda::Function');
     const retrying = ['join', 'confirm', 'seat', 'admin-delete'];
-    for (const functionName of Object.keys(apiFunctions)) {
+    for (const functionName of Object.keys(expectedFunctions)) {
       const properties = functions.find(
         ([, { Properties }]) => Properties.Description === `${name}: ${functionName}`,
       )?.[1].Properties;
@@ -198,10 +307,7 @@ describe.each(stageNames)('%s', (name) => {
   });
 
   test('cleanup runs every 10 minutes and ends before the next run', () => {
-    template(ids.app).hasResourceProperties('AWS::Events::Rule', {
-      ScheduleExpression: 'rate(10 minutes)',
-      Targets: [Match.objectLike({ RetryPolicy: { MaximumRetryAttempts: 0 } })],
-    });
+    expectSchedule(resourcesOf(ids.app), name);
     const [config] = resources(ids.app, 'AWS::Lambda::EventInvokeConfig');
     const cleanup = resources(ids.app, 'AWS::Lambda::Function').find(
       ([, { Properties }]) => Properties.Description === `${name}: cleanup`,
@@ -249,7 +355,7 @@ describe.each(stageNames)('%s', (name) => {
   });
 
   test('every permission, bucket grant and secret is exactly as intended', () => {
-    expect(findPermissionProblems(resourcesOf(ids.app), createStage(name, settings))).toEqual([]);
+    expect(findPermissionProblems(resourcesOf(ids.app), expectedAccess[name])).toEqual([]);
   });
 
   test('logs have a retention period, except those of CDK helpers', () => {
@@ -303,7 +409,15 @@ describe.each(stageNames)('%s', (name) => {
     );
     expect(metrics.includes('Reputation.BounceRate')).toBe(isProduction);
     for (const { AlarmActions } of alarms) expect(AlarmActions).toHaveLength(1);
-    expect(resources(ids.app, 'AWS::Logs::MetricFilter')).toHaveLength(5);
+    expectFailureFilters(resourcesOf(ids.app), name);
+    expect(alarms).toContainEqual(
+      expect.objectContaining({
+        Namespace: 'CloudQuezon',
+        MetricName: `${name}-EmailSendFailed`,
+        Statistic: 'Sum',
+        Threshold: 1,
+      }),
+    );
     template(ids.app).hasResourceProperties('AWS::SNS::TopicPolicy', {
       PolicyDocument: {
         Statement: Match.arrayWith([
@@ -441,13 +555,12 @@ describe('settings', () => {
   });
 });
 
-describe('the permission check itself notices', () => {
-  const stage = createStage('preview', settings);
+describe('the checks themselves notice', () => {
   /** Changes a copy of the preview template and returns the problems found. */
   function problemsAfter(change: (copy: Resources) => void): string[] {
     const copy = structuredClone(resourcesOf(stackIds('preview').app));
     change(copy);
-    return findPermissionProblems(copy, stage);
+    return findPermissionProblems(copy, expectedAccess.preview);
   }
   const find = (copy: Resources, type: string, idStart = '') => {
     const found = Object.entries(copy).find(
@@ -542,17 +655,80 @@ describe('the permission check itself notices', () => {
     });
     expect(inCloudFront).toEqual(['CloudFront sends the wrong origin secret']);
   });
+
+  test('more access than intended, for example writing by the event list', () => {
+    const problems = problemsAfter((copy) => {
+      const write = statementsOf(copy, 'AWS::IAM::Policy', 'joinrole').find(({ Action }) =>
+        JSON.stringify(Action).includes('dynamodb:PutItem'),
+      );
+      if (write) statementsOf(copy, 'AWS::IAM::Policy', 'eventsrole').push(write);
+    });
+    expect(problems.join()).toContain('events has');
+  });
+
+  test('a schedule that starts another function', () => {
+    const copy = structuredClone(resourcesOf(stackIds('preview').app));
+    expectSchedule(copy, 'preview');
+    const [eventsId] = functionIn(copy, 'preview', 'events');
+    const [target] = find(copy, 'AWS::Events::Rule')[1].Properties.Targets as Json[];
+    if (target) target.Arn = { 'Fn::GetAtt': [eventsId, 'Arn'] };
+    expect(() => expectSchedule(copy, 'preview')).toThrow();
+  });
+
+  test.each([
+    ['log group', { LogGroupName: { Ref: 'another' } }],
+    ['pattern', { FilterPattern: '"OTHER"' }],
+    ['metric', { MetricTransformations: [] }],
+  ])('a failure filter with the wrong %s', (_, change) => {
+    const copy = structuredClone(resourcesOf(stackIds('preview').app));
+    expectFailureFilters(copy, 'preview');
+    Object.assign(find(copy, 'AWS::Logs::MetricFilter')[1].Properties, change);
+    expect(() => expectFailureFilters(copy, 'preview')).toThrow();
+  });
 });
 
-test('with no preview recipients, preview can email only the SES mailbox simulator', () => {
-  const stage = createStage('preview', readSettings({}));
-  expect(stage.allowedRecipients).toEqual([]);
-  // The shared template has recipients, so it must not match a stage without them.
-  const problems = findPermissionProblems(resourcesOf(stackIds('preview').app), stage);
-  expect(problems.filter((problem) => problem.includes('lacks'))).toHaveLength(5);
-  for (const problem of problems.filter((text) => text.includes('lacks'))) {
-    expect(problem).toContain('*@simulator.amazonses.com');
-  }
+describe('without preview recipients', () => {
+  let all: Resources;
+  beforeAll(() => {
+    const stack = build({}).getStackByName(stackIds('preview').app);
+    all = (stack.template as { Resources: Resources }).Resources;
+  }, 60_000);
+
+  test('preview can email only the SES mailbox simulator', () => {
+    expect(findPermissionProblems(all, expectedAccess.previewWithoutRecipients)).toEqual([]);
+    const conditions = entriesOf(all, 'AWS::IAM::Policy')
+      .flatMap(
+        ([, { Properties }]) => (Properties.PolicyDocument as { Statement: Json[] }).Statement,
+      )
+      .filter(({ Action }) => Action === 'ses:SendEmail')
+      .map(({ Condition }) => Condition);
+    expect(conditions).toHaveLength(5);
+    for (const condition of conditions) {
+      expect(condition).toEqual({
+        StringEquals: { 'ses:FromAddress': 'hello@preview.example.org' },
+        'ForAllValues:StringLike': { 'ses:Recipients': ['*@simulator.amazonses.com'] },
+        Null: { 'ses:Recipients': 'false' },
+      });
+    }
+  });
+
+  test('a wider pattern or a missing Null condition is noticed', () => {
+    for (const change of [
+      { 'ForAllValues:StringLike': { 'ses:Recipients': ['*@*'] } },
+      { Null: undefined },
+    ]) {
+      const copy = structuredClone(all);
+      for (const [, { Properties }] of entriesOf(copy, 'AWS::IAM::Policy')) {
+        for (const statement of (Properties.PolicyDocument as { Statement: Json[] }).Statement) {
+          if (statement.Action === 'ses:SendEmail')
+            Object.assign(statement.Condition as Json, change);
+        }
+      }
+      expect(
+        findPermissionProblems(copy, expectedAccess.previewWithoutRecipients).length,
+      ).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe('CloudFront Functions', () => {
