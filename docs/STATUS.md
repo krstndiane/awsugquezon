@@ -10,7 +10,7 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Second review: 12 of 13 findings closed; fixing finding 1 and new findings 16 to 21 |
 | T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Merged; all review findings closed |
 | T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Paused: restore guide failed its third review; waiting for Dia. All other findings closed |
-| T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Written (6d99aef); lead is running it against the real API and site |
+| T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | First run against the real product: API 122 of 124, browser 124 of 130 on two of three projects; correcting test assumptions, Safari still to run |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
 | T9 Launch runbook | Lead | claude-opus-5-6 | none | Waiting for T8 |
 
