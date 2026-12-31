@@ -5,12 +5,12 @@ Updated 2026-12-31 by the lead. Orca run: `run_04b751874d56`.
 | Task | Agent | Model | Orca task | State |
 | --- | --- | --- | --- | --- |
 | T1 Workspace setup | Infrastructure | claude-opus-5-6 | `task_0feb5bdab874` | Merged; checks rerun by the lead from a clean clone |
-| T2 API contract | Backend | claude-opus-5-6 | `task_509c22bc7acf` | Started |
+| T2 API contract | Backend | claude-opus-5-6 | `task_509c22bc7acf` | Merged and frozen; checks rerun by the lead on the merged code |
 | T3 Copy and privacy draft | Content | claude-sonnet-5-6 | `task_20b937b98f26` | Merged; checks rerun by the lead from a clean clone |
-| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Waiting for T2 |
-| T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Waiting for T2 |
-| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Waiting for T2 |
-| T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Waiting for T2 |
+| T4 API and data | Backend | claude-opus-5-6 | `task_156069443078` | Started |
+| T5 Website | Frontend | gpt-6.3-astra | `task_dbebfe635049` | Started |
+| T6 AWS infrastructure and pipeline | Infrastructure | claude-opus-5-6 | `task_4e74554589b1` | Started |
+| T7 Test suite | Testing | claude-opus-5-6 | `task_12b8abe70ed5` | Started |
 | T8 Full verification | Testing | claude-opus-5-6 | `task_f0c07242a916` | Waiting for T4 to T7 |
 | T9 Launch runbook | Lead | claude-opus-5-6 | none | Waiting for T8 |
 
@@ -22,6 +22,8 @@ None.
 
 ## Decisions
 
+- packages/contract is frozen at 759948d. Its 25 interpretations are accepted.
+- docs/INTERFACES.md settles what T4 to T7 share, including seat link expiry (end of the event day) and repeated sign-ups.
 - Dia approved running the Codex workers under the current ChatGPT workspace (2026-12-31).
 - Dia said the GitHub repository is fine as it is, so it stays public for now (2026-12-31). Nothing has been pushed; pushing still needs Dia's approval.
 - Codex workers run on the Codex 0.180.0 bundled with Orca. gpt-6.3-astra answered a test prompt on 2026-12-31.
