@@ -1,0 +1,18 @@
+---
+import Layout from '../components/Layout.astro';
+import { pages } from '@cloud-quezon/content/pages';
+import { fill, labels } from '@cloud-quezon/content';
+import { compiledContent } from '@cloud-quezon/content/privacy.md';
+const escape = (s?: string) =>
+  (s || labels.tba).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const p = pages.privacy;
+const html = fill(await compiledContent(), {
+  contactEmail: escape(import.meta.env.PUBLIC_CONTACT_EMAIL),
+  dpoName: escape(import.meta.env.PUBLIC_DPO_NAME),
+});
+---
+
+<Layout meta={p.meta}>
+  <h1>{p.heading}</h1>
+  <article set:html={html} />
+</Layout>
