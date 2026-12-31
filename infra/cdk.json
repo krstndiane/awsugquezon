@@ -1,0 +1,5 @@
+{
+  "app": "node src/app.ts",
+  "versionReporting": false,
+  "notices": false
+}
